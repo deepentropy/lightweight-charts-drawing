@@ -5,12 +5,12 @@
  * / triangle / double combo / triple combo, polyline, path, brush,
  * highlighter.
  */
-import { dashFor, HIT_TOLERANCE, type Pt } from "../_shared";
+import { dashFor, HANDLE_RADIUS, HIT_TOLERANCE, type Pt } from "../_shared";
 import type { Coords } from "../coords";
 import type { Drawing, DrawingStyle } from "../types";
 import { labelOrDefault } from "../labels";
 import { shortText } from "../numbers";
-import { ELLIOTT_DEFAULT_DEGREE } from "../specs";
+import { elliottLabelLayout } from "../kinds/elliott";
 import { measureTextStyled } from "../kinds/tv-text";
 import type { Scene, SceneItem } from "./types";
 import { levelFillOpacity } from "./levels";
@@ -41,66 +41,27 @@ const FILLED_KINDS = new Set<string>([
   "polyline",
 ]);
 
-/** Elliott waves (TV line-tool-elliott, module 910357). Degree 0
- *  (Supermillennium) … 14 (Minuscule), factory 7 (Intermediate). With
- *  t = 14 − degree: label group = floor(t / 3), decoration = none / brackets /
- *  circle by t % 3. Group styles (font / circle / bold): 0 = 11 / 14 / bold,
- *  1 = 16 / 22, 2 = 18 / 22, 3 = 20 / 28, 4 = 24 / 36 / bold; circle border
- *  1px. Label sets: impulse 1-5, i-v, 1-5, I-V, 1-5; the letter waves
- *  upper / lower / upper / lower / upper. Label centred yOffset 10 + half the
- *  circle size off each point, in the wave colour at full opacity; the side
- *  alternates along the wave, starting from the sign of p2.y − p1.y (1 =
- *  below). The "0" origin label shows only while the anchors do (hover /
- *  selection). */
-const ELLIOTT_GROUP_STYLE: { font: number; circle: number; bold: boolean }[] = [
-  { font: 11, circle: 14, bold: true },
-  { font: 16, circle: 22, bold: false },
-  { font: 18, circle: 22, bold: false },
-  { font: 20, circle: 28, bold: false },
-  { font: 24, circle: 36, bold: true },
-];
-const ELLIOTT_BASE_LABELS: Record<string, string[]> = {
-  "elliott-impulse": ["0", "1", "2", "3", "4", "5"],
-  "elliott-correction": ["0", "A", "B", "C"],
-  "elliott-triangle": ["0", "A", "B", "C", "D", "E"],
-  "elliott-double-combo": ["0", "W", "X", "Y"],
-  "elliott-triple-combo": ["0", "W", "X", "Y", "X", "Z"],
-};
-const ROMAN = ["0", "i", "ii", "iii", "iv", "v"];
-function elliottLabels(kind: string, group: number): string[] {
-  const base = ELLIOTT_BASE_LABELS[kind] ?? [];
-  if (kind === "elliott-impulse") {
-    if (group === 1) return ROMAN;
-    if (group === 3) return ROMAN.map((r) => r.toUpperCase());
-    return base;
-  }
-  return group % 2 === 1 ? base.map((l) => l.toLowerCase()) : base;
-}
-
+/** Elliott waves (TV line-tool-elliott): the wave polyline (Style > Wave)
+ *  and a label per point in the wave colour at full opacity
+ *  (kinds/elliott.ts). The wave line takes the mouse only while it shows;
+ *  each label takes it in the square of its circle (a drag moves its point),
+ *  and with the wave hidden the points stay hover targets for their anchors. */
 export function sceneElliott(d: Drawing, pts: Pt[], selected: boolean, s: DrawingStyle): Scene {
-  const degree = Math.max(0, Math.min(14, Math.round(s.elliottDegree ?? ELLIOTT_DEFAULT_DEGREE)));
-  const t = 14 - degree;
-  const group = Math.floor(t / 3);
-  const deco = (["", "brackets", "circle"] as const)[t % 3];
-  const gs = ELLIOTT_GROUP_STYLE[group];
-  const labels = elliottLabels(d.kind, group);
-  const offset = 10 + gs.circle / 2;
-  const start = pts.length > 2 ? Math.sign(pts[2].y - pts[1].y) : 1;
-  const side = (i: number) => (i % 2 === 0 ? start : -start);
-  const out: Scene = [{ t: "polyline", pts, fill: "none", stroke: "transparent", strokeWidth: Math.max(HIT_TOLERANCE * 2, s.width) }];
+  const out: Scene = [];
   if (s.showWave !== false) {
+    out.push({ t: "polyline", pts, fill: "none", stroke: "transparent", strokeWidth: Math.max(HIT_TOLERANCE * 2, s.width) });
     out.push({ t: "polyline", pts, fill: "none", stroke: s.color, strokeWidth: s.width, dash: dashFor(s), join: "round", cap: "round" });
+  } else {
+    for (const pt of pts) out.push({ t: "circle", cx: pt.x, cy: pt.y, r: HANDLE_RADIUS + HIT_TOLERANCE, fill: "transparent", stroke: "none" });
   }
-  pts.forEach((pt, i) => {
-    if (i === 0 && !selected) return;
-    const cy = pt.y + (side(i) === 1 ? offset : -offset);
-    const l = labels[i] ?? String(i);
-    if (deco === "circle") out.push({ t: "circle", cx: pt.x, cy, r: gs.circle / 2 - 0.5, fill: "none", stroke: s.color, strokeWidth: 1, inert: true });
+  for (const l of elliottLabelLayout(d, pts, selected)) {
+    out.push({ t: "rect", x: l.cx - l.radius, y: l.cy - l.radius, w: 2 * l.radius, h: 2 * l.radius, fill: "transparent", stroke: "none" });
+    if (l.deco === "circle") out.push({ t: "circle", cx: l.cx, cy: l.cy, r: l.radius - 0.5, fill: "none", stroke: s.color, strokeWidth: 1, inert: true });
     out.push({
-      t: "text", x: pt.x, y: cy + 0.05 * gs.font, text: deco === "brackets" ? `(${l})` : l, size: gs.font,
-      weight: gs.bold ? 700 : 400, fill: s.color, anchor: "middle", baseline: "central", inert: true,
+      t: "text", x: l.cx, y: l.cy + 0.05 * l.font, text: l.text, size: l.font,
+      weight: l.bold ? 700 : 400, fill: s.color, anchor: "middle", baseline: "central", inert: true,
     });
-  });
+  }
   if (selected) out.push({ t: "anchors", pts });
   return out;
 }

@@ -22,6 +22,11 @@
     `extendTop` / `extendBottom`.
   - Touch: a touch in a gap still grabs the drawing while the fill is on; with the fill off it no
     longer does, and a line under the drawing now wins the touch (#30).
+- Elliott waves (#43): each wave label takes the mouse in the square of its circle (22 px at the
+  default degree); a press selects the wave and a drag moves that wave point to the cursor. With the
+  wave line hidden (`showWave: false`) the line no longer takes the mouse: only the labels and the
+  points do, so a press between them reaches the chart or the drawing under it. The "0" label takes
+  the mouse only while it shows.
 
 ## 0.11.1 (19/11/2026)
 

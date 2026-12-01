@@ -23,6 +23,7 @@ import {
   type Pt,
 } from "../_shared";
 import { glyphHitTest } from "./_glyph";
+import { elliottLabelLayout } from "./elliott";
 import { rotatedRectCorners } from "../rotated-rect";
 import type { Drawing } from "../types";
 import { FIB_TREND_LINE_DEFAULT, GANN_ARC_DEFAULTS, GANN_FAN_DEFAULTS, GANN_LEVEL_DEFAULTS, TREND_FIB_TIME_LEVEL_DEFAULTS } from "../specs";
@@ -1030,6 +1031,24 @@ function labeledPolylineHit(drawing: Drawing, pts: Pt[], cursor: Pt): HitResult 
   return null;
 }
 
+/** Elliott waves (TV line-tool-elliott, measured live): the anchors, then
+ *  each shown label in the square of its circle, which grabs its point (TV
+ *  ChangePoint: a drag moves the point to the cursor), then the wave line
+ *  only while it shows. */
+function elliottHit(drawing: Drawing, pts: Pt[], cursor: Pt, selected: boolean): HitResult | null {
+  const h = endpointHit(pts, cursor);
+  if (h) return h;
+  for (const l of elliottLabelLayout(drawing, pts, selected)) {
+    if (inRect(cursor, l.cx - l.radius, l.cy - l.radius, l.cx + l.radius, l.cy + l.radius)) return { hit: "handle", handleIndex: l.index };
+  }
+  if (drawing.style.showWave === false) return null;
+  const tol = strokeTolerance(drawing.style);
+  for (let i = 1; i < pts.length; i++) {
+    if (distToSegment(cursor.x, cursor.y, pts[i - 1], pts[i]) <= tol) return { hit: "body" };
+  }
+  return null;
+}
+
 /** Freehand stroke (brush/highlighter): the sampled path has many vertices, but
  *  only its two endpoints are draggable handles — the rest is body (the whole
  *  stroke moves together). Mirrors how the overlay renders freehand handles. */
@@ -1396,17 +1415,18 @@ function hitTestKindOf(
     }
     case "anchored-vwap":
       return vwapHit(drawing, pts, cursor, coords);
+    case "elliott-impulse":
+    case "elliott-correction":
+    case "elliott-triangle":
+    case "elliott-double-combo":
+    case "elliott-triple-combo":
+      return elliottHit(drawing, pts, cursor, selected);
     case "abcd-pattern":
     case "xabcd-pattern":
     case "cypher-pattern":
     case "head-and-shoulders":
     case "triangle-pattern":
     case "three-drives-pattern":
-    case "elliott-impulse":
-    case "elliott-correction":
-    case "elliott-triangle":
-    case "elliott-double-combo":
-    case "elliott-triple-combo":
     case "polyline":
     case "path":
       return labeledPolylineHit(drawing, pts, cursor);
