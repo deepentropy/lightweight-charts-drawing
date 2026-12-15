@@ -1,16 +1,13 @@
 /*
- * TV text tool geometry (pure TS), shared by the overlay renderers and the
- * hit tests. Sources: TV bundles line-tool-text, line-tool-comment,
- * line-tool-note (pin), line-tool-price-label, line-tool-callout (research
- * copies in .tmp/tv-bundles, 10/07/2026; checked against TV 3.4.1 screenshots
- * 25/09/2026, research/drawings-gap/captures/dialog-fix).
+ * Text tool geometry (pure TS), shared by the overlay renderers and the
+ * hit tests: text, comment, note, pin, price label and callout.
  */
 import type { Coords } from "../coords";
 import type { Drawing, DrawingStyle } from "../types";
 import type { Pt } from "../_shared";
 import { labelOrDefault } from "../labels";
 import { fixedText } from "../numbers";
-import { measureTextStyled, tvTextLayout, tvWordWrap } from "./tv-text";
+import { measureTextStyled, textLayout, wrapText } from "./text-layout";
 
 /** The host's text hook (Coords.formatLabel) for the placeholders; optional, as in the layouts' callers. */
 type LabelHost = { formatLabel?: Coords["formatLabel"]; labelContext?: Coords["labelContext"] } | null;
@@ -18,7 +15,7 @@ type LabelHost = { formatLabel?: Coords["formatLabel"]; labelContext?: Coords["l
 /** A placeholder through the host's `caption` label. */
 const caption = (coords: LabelHost | undefined, text: string) => labelOrDefault(coords, { id: "caption", text });
 
-/** TV placeholder of an empty text tool ("Add text", drawn at 50%). */
+/** Placeholder of an empty text tool ("Add text", drawn at 50%). */
 export const TEXT_TOOL_PLACEHOLDER = "Add text";
 
 /** Placeholder text per annotation tool (the inline editor's hint, and the
@@ -33,11 +30,10 @@ export function annText(d: Drawing, coords?: LabelHost): { txt: string; faint: b
   return { txt: has ? d.text! : caption(coords, TEXT_PLACEHOLDER[d.kind] ?? "Text"), faint: !has };
 }
 
-/** Note (TV LineToolTextNote) text box at P1: text width + 16 by fs + 12
- *  (padding 8 x 6). The box side follows the P0 → P1 direction (TV
- *  alignByAngle): up → centred above P1, right → starts at P1, down →
- *  centred below P1, left → ends at P1. Shared by the scene and the hit
- *  test. */
+/** Note text box at P1: text width + 16 by fs + 12 (padding 8 x 6). The box
+ *  side follows the P0 → P1 direction: up → centred above P1, right → starts
+ *  at P1, down → centred below P1, left → ends at P1. Shared by the scene and
+ *  the hit test. */
 export function noteLayout(d: Drawing, s: DrawingStyle, a: Pt, b: Pt, coords?: LabelHost) {
   const { txt, faint } = annText(d, coords);
   const fs = s.fontSize ?? 14;
@@ -63,13 +59,13 @@ export function toolText(d: Drawing, coords?: LabelHost): { text: string; faint:
   return d.text ? { text: d.text, faint: false } : { text: caption(coords, TEXT_TOOL_PLACEHOLDER), faint: true };
 }
 
-/** TV text (LineToolText): TextRenderer box with its top-left at the point,
- *  padding fs / 6, word wrap at wordWrapWidth (box = wrap width wide). */
+/** Text: text box with its top-left at the point, padding fs / 6, word wrap
+ *  at wordWrapWidth (box = wrap width wide). */
 export function textToolLayout(d: Drawing, p: Pt, coords?: LabelHost) {
   const s = d.style;
   const fs = s.fontSize ?? 14;
   const pad = fs / 6;
-  return tvTextLayout({
+  return textLayout({
     x: p.x,
     y: p.y,
     text: toolText(d, coords).text,
@@ -85,14 +81,14 @@ export function textToolLayout(d: Drawing, p: Pt, coords?: LabelHost) {
   });
 }
 
-/** TV comment: text box above-right of the point (vert Bottom, horz Left),
+/** Comment: text box above-right of the point (vert Bottom, horz Left),
  *  padding round(fs / 1.3) x 12; the balloon is that box as a rounded rect
  *  with radius min(width, fs + 2 padV) / 2 and a 2px corner at the point. */
 export function commentLayout(d: Drawing, p: Pt, coords?: LabelHost) {
   const s = d.style;
   const fs = s.fontSize ?? 16;
   const padV = Math.round(fs / 1.3);
-  const l = tvTextLayout({ x: p.x, y: p.y, text: toolText(d, coords).text, fs, vert: "bottom", horz: "left", padV, padH: 12 });
+  const l = textLayout({ x: p.x, y: p.y, text: toolText(d, coords).text, fs, vert: "bottom", horz: "left", padV, padH: 12 });
   const r = Math.min(l.box.width, fs + 2 * padV) / 2;
   return { l, r };
 }
@@ -101,9 +97,9 @@ export function roundRectPath(x: number, y: number, w: number, h: number, [tl, t
   return `M ${x + tl} ${y} H ${x + w - tr} A ${tr} ${tr} 0 0 1 ${x + w} ${y + tr} V ${y + h - br} A ${br} ${br} 0 0 1 ${x + w - br} ${y + h} H ${x + bl} A ${bl} ${bl} 0 0 1 ${x} ${y + h - bl} V ${y + tl} A ${tl} ${tl} 0 0 1 ${x + tl} ${y} Z`;
 }
 
-/** TV pin marker (24 x 30 svg, tip at the point). */
+/** Pin marker (24 x 30 svg, tip at the point). */
 export const PIN_MARKER_PATH = "m12 30 .88-.77C20.25 22.73 24 17.07 24 12.09 24 5.04 18.54 0 12 0S0 5.04 0 12.1c0 4.97 3.75 10.64 11.12 17.13L12 30Zm0-13a5 5 0 1 0 0-10 5 5 0 0 0 0 10Z";
-/** TV pin tooltip (shown on hover / selection): 236px wide (pane width at
+/** Pin tooltip (shown on hover / selection): 236px wide (pane width at
  *  most) with 10px margins, 12px padding, 5px line spacing, 13px from the
  *  marker; above the marker with the caret at the bottom, else below with
  *  the caret on top; no caret within 24px of a pane side. */
@@ -111,7 +107,7 @@ export function pinLayout(d: Drawing, p: Pt, paneW: number, coords?: LabelHost) 
   const s = d.style;
   const fs = s.fontSize ?? 14;
   const width = Math.min(236, paneW);
-  const lines = tvWordWrap(toolText(d, coords).text, fs, !!s.bold, !!s.italic, width - 24);
+  const lines = wrapText(toolText(d, coords).text, fs, !!s.bold, !!s.italic, width - 24);
   let height = lines.length * fs + 24;
   if (lines.length > 1) height += 5 * (lines.length - 1);
   let left = Math.round(p.x - width / 2);
@@ -124,8 +120,8 @@ export function pinLayout(d: Drawing, p: Pt, paneW: number, coords?: LabelHost) 
   else if (left + width + 10 > paneW) left = paneW - width - 10;
   return { fs, width, height, left, top, lines, caret, marker: { left: p.x - 12, top: p.y - 30, right: p.x + 12, bottom: p.y } };
 }
-/** Tooltip outline (TV `z`): radius 4 box with a 12 x 10 caret at the
- *  marker x on the side facing the marker. */
+/** Tooltip outline: radius 4 box with a 12 x 10 caret at the marker x on the
+ *  side facing the marker. */
 export function pinTooltipPath(t: ReturnType<typeof pinLayout>, x: number): string {
   const { left: l, top: tp, width: w, height: h, caret } = t;
   const r = 4;
@@ -151,8 +147,8 @@ export function priceLabelText(price: number, coords: Coords | null | undefined)
   return labelOrDefault(coords, { id: "price", text, price, digits });
 }
 
-/** TV price label: box (text + 20) x (fs + 10), bottom-left 9px right of
- *  and 15px above the point, tail from the box to the point. */
+/** Price label: box (text + 20) x (fs + 10), bottom-left 9px right of and
+ *  15px above the point, tail from the box to the point. */
 export function priceLabelLayout(label: string, p: Pt, fs: number) {
   const w = measureTextStyled(label, fs, true, false) + 20;
   const h = fs + 10;
@@ -166,14 +162,14 @@ export function priceLabelPath(b: ReturnType<typeof priceLabelLayout>): string {
   return `M ${x + 12} ${y + h} L ${x - 9} ${y + h + 15} L ${x + 5} ${y + h} L ${x + r} ${y + h} A ${r} ${r} 0 0 1 ${x} ${y + h - r} L ${x} ${y + r} A ${r} ${r} 0 0 1 ${x + r} ${y} L ${x + w - r} ${y} A ${r} ${r} 0 0 1 ${x + w} ${y + r} L ${x + w} ${y + h - r} A ${r} ${r} 0 0 1 ${x + w - r} ${y + h} Z`;
 }
 
-/** TV callout: box centred at p1, (text width + 20) x (fs x lines + 20),
+/** Callout: box centred at p1, (text width + 20) x (fs x lines + 20),
  *  corner radius 8, the pointer to p0 drawn from the side / corner region
- *  p0 is in (TV `_drawImpl`), text lines from the top-left + 10. */
+ *  p0 is in, text lines from the top-left + 10. */
 export function calloutLayout(d: Drawing, p1: Pt, coords?: LabelHost) {
   const s = d.style;
   const fs = s.fontSize ?? 14;
   const wrap = s.wordWrap ? s.wordWrapWidth ?? 200 : undefined;
-  const lines = tvWordWrap(toolText(d, coords).text, fs, !!s.bold, !!s.italic, wrap);
+  const lines = wrapText(toolText(d, coords).text, fs, !!s.bold, !!s.italic, wrap);
   const textW = wrap ?? Math.max(0, ...lines.map((l) => measureTextStyled(l, fs, !!s.bold, !!s.italic)));
   const textH = fs * lines.length;
   const w = textW + 20;

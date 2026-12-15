@@ -1,28 +1,28 @@
 /*
- * TV Table tool (line-tool-table, module 995743): one point (top-left), a grid
- * of cells whose sizes are screen px (the table moves with its point but does
- * not scale with zoom). Pure TS layout + the TV resize rules, shared by the
- * overlay renderer, the hit test and the drag code.
+ * Table tool: one point (top-left), a grid of cells whose sizes are screen px
+ * (the table moves with its point but does not scale with zoom). Pure TS
+ * layout + the resize rules, shared by the overlay renderer, the hit test and
+ * the drag code.
  */
 import type { Drawing, DrawingStyle } from "../types";
 import { hitSlopExtra, type Pt } from "../_shared";
-import { measureTextStyled, tvWordWrap } from "./tv-text";
+import { measureTextStyled, wrapText } from "./text-layout";
 
-/** TV table constants (enum T): CellPadding 8, CellBorderWidth 1,
- *  CellActiveLineWidth 2, CellDefaultWidth 120, CellDefaultHeight 0 (auto),
- *  TextDefaultSize 14, LineHeight 1.3. */
+/** Table constants: cell padding 8, cell border width 1, active cell line
+ *  width 2, default cell width 120, default cell height 0 (auto), default
+ *  text size 14, line height 1.3. */
 export const TABLE_PAD = 8;
 export const TABLE_BORDER = 1;
 export const TABLE_ACTIVE_LINE = 2;
 export const TABLE_CELL_WIDTH = 120;
 export const TABLE_LINE_HEIGHT = 1.3;
-/** TV colorTvBlue500 (active cell border) and its 20% alpha (hovered edge). */
+/** Blue (active cell border) and its 20% alpha (hovered edge). */
 export const TABLE_ACTIVE_COLOR = "#2962ff";
 export const TABLE_EDGE_COLOR = "rgba(41, 98, 255, 0.2)";
-/** TV interactionTolerance().line for a mouse. */
+/** Edge hit tolerance for a mouse. */
 export const TABLE_EDGE_TOL = 3;
-/** TV ResizeVirtualAnchorBase: edge anchors are base + (row+1)·base + (col+1),
- *  row / col 0 = none (functions ae / re). */
+/** Base of the resize edge anchors: an edge anchor is base + (row+1)·base +
+ *  (col+1), row / col 0 = none. */
 export const TABLE_EDGE_BASE = 1024;
 
 export type TableCellRef = [row: number, col: number];
@@ -55,29 +55,29 @@ export function tableRowHeightsStored(s: DrawingStyle): number[] {
 const fontSizeOf = (s: DrawingStyle) => s.fontSize ?? 14;
 const zeroWidth = (fs: number) => measureTextStyled("0", fs, false, false);
 
-/** TV H: minimum column width = width("0") + 2·padding + 2·border. */
+/** Minimum column width = width("0") + 2·padding + 2·border. */
 export function tableMinColWidth(fs: number): number {
   return zeroWidth(fs) + 2 * TABLE_PAD + 2 * TABLE_BORDER;
 }
-/** TV W: minimum row height = fs + 2·padding + border. */
+/** Minimum row height = fs + 2·padding + border. */
 export function tableMinRowHeight(fs: number): number {
   return fs + 2 * TABLE_PAD + TABLE_BORDER;
 }
-/** TV I: the word-wrap width of a column. */
+/** The word-wrap width of a column. */
 export function tableWrapWidth(colW: number, fs: number): number {
   return Math.max(colW - 2 * TABLE_PAD - 2 * TABLE_BORDER, zeroWidth(fs));
 }
-/** Wrapped lines of a cell (TV wordWrap: an empty text has no line). */
+/** Wrapped lines of a cell (an empty text has no line). */
 export function tableCellLines(text: string, colW: number, fs: number): string[] {
   if (text === "") return [];
-  return tvWordWrap(text, fs, false, false, tableWrapWidth(colW, fs));
+  return wrapText(text, fs, false, false, tableWrapWidth(colW, fs));
 }
-/** TV A: the height a cell text needs. */
+/** The height a cell text needs. */
 function textHeight(n: number, fs: number): number {
   return n * fs + (n - 1) * fs * (TABLE_LINE_HEIGHT - 1) + 2 * TABLE_PAD + 2 * TABLE_BORDER;
 }
 
-/** TV rowHeights(): each row = max(stored, minimum, every cell text height);
+/** Row heights: each row = max(stored, minimum, every cell text height);
  *  `mins` = max(minimum, text heights) (the resize floor). */
 export function tableRowHeights(s: DrawingStyle, cells = tableCells(s), widths = tableColWidths(s)): { heights: number[]; mins: number[] } {
   const fs = fontSizeOf(s);
@@ -98,7 +98,7 @@ export type TableLayout = {
   right: number;
   bottom: number;
   /** Cell edges: xs[c]..xs[c+1] for column c, ys[r]..ys[r+1] for row r
-   *  (TV D: cumulative from the point, each rounded). */
+   *  (cumulative from the point, each rounded). */
   xs: number[];
   ys: number[];
   cells: string[][];
@@ -122,7 +122,7 @@ export function tableLayout(d: Drawing, p: Pt): TableLayout {
   return { left: xs[0], top: ys[0], right: xs[xs.length - 1], bottom: ys[ys.length - 1], xs, ys, cells, lines, fs };
 }
 
-/** The 4 anchors (TV order TopLeft, BottomLeft, TopRight, BottomRight). */
+/** The 4 anchors (order TopLeft, BottomLeft, TopRight, BottomRight). */
 export function tableAnchors(l: TableLayout): Pt[] {
   return [
     { x: l.left, y: l.top },
@@ -132,7 +132,7 @@ export function tableAnchors(l: TableLayout): Pt[] {
   ];
 }
 
-/** TV renderer hitTest: while selected, a row bottom / column right edge
+/** Hit test: while selected, a row bottom / column right edge
  *  (± line tolerance) is a resize anchor; then a cell (body, with its index);
  *  then the table box. */
 export function tableHitCell(l: TableLayout, cur: Pt, selected: boolean): { edge: TableEdge } | { cell: TableCellRef } | null {
@@ -155,7 +155,7 @@ export function tableHitCell(l: TableLayout, cur: Pt, selected: boolean): { edge
   return null;
 }
 
-/** TV $e: scale `sizes` to `total`, keeping each at least its minimum
+/** Scale `sizes` to `total`, keeping each at least its minimum
  *  (sizes already at their minimum stay fixed when shrinking). */
 export function distributeSizes(sizes: number[], mins: number[], total: number): number[] {
   const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
@@ -170,13 +170,13 @@ export function distributeSizes(sizes: number[], mins: number[], total: number):
 
 /** The active cell of the selected table (blue 2px border), whether its text
  *  editor is open, and the hovered resize edge (host UI state; one table at
- *  a time, like TV). */
+ *  a time). */
 export type TableUi = { id: string; cell: TableCellRef | null; editing: boolean; edge: TableEdge | null };
 
-// ── Cell operations (TV insertCells / removeCells) ──────────────────────────
+// ── Cell operations ─────────────────────────────────────────────────────────
 export type TableOp = "row" | "column";
 
-/** TV insertCells: a column right of the active cell (else at the end, width
+/** Insert: a column right of the active cell (else at the end, width
  *  120) or a row below it (else at the end, auto height). */
 export function tableInsert(s: DrawingStyle, op: TableOp, at: TableCellRef | null): Partial<DrawingStyle> {
   const cells = tableCells(s).map((r) => [...r]);
@@ -195,13 +195,13 @@ export function tableInsert(s: DrawingStyle, op: TableOp, at: TableCellRef | nul
   return { tableCells: cells, tableColWidths: widths, tableRowHeights: heights };
 }
 
-/** TV isRemoveCellsAvailable: never removes the last row / column. */
+/** Whether a row / column can be removed: never the last one. */
 export function tableCanRemove(s: DrawingStyle, op: TableOp): boolean {
   const cells = tableCells(s);
   return op === "row" ? cells.length > 1 : (cells[0]?.length ?? 0) > 1;
 }
 
-/** TV removeCells: drops the active cell's row / column; the active cell is
+/** Remove: drops the active cell's row / column; the active cell is
  *  clamped to the new grid. */
 export function tableRemove(s: DrawingStyle, op: TableOp, at: TableCellRef): { patch: Partial<DrawingStyle>; cell: TableCellRef } {
   const cells = tableCells(s).map((r) => [...r]);
@@ -219,7 +219,7 @@ export function tableRemove(s: DrawingStyle, op: TableOp, at: TableCellRef): { p
   return { patch: { tableCells: cells, tableColWidths: widths, tableRowHeights: heights }, cell };
 }
 
-/** TV switchActiveCell: the next (Tab) / previous (Shift+Tab) cell, row-major,
+/** The next (Tab) / previous (Shift+Tab) cell, row-major,
  *  wrapping around the table. */
 export function tableNextCell(s: DrawingStyle, at: TableCellRef, back: boolean): TableCellRef {
   const cells = tableCells(s);

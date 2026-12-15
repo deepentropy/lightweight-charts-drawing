@@ -28,9 +28,7 @@ export function barsBetween(bars: OHLC[], aSec: number, bSec: number): OHLC[] {
 
 /** Least-squares fit of the source values vs bar-index; m/b in
  *  price-per-index + price intercept, the residual standard deviation and
- *  Pearson's R of the fit (TV's regression-trend study reports it as
- *  `pearsons`). σ is the sample deviation (divided by n − 1): matches the TV
- *  study output to the cent (read live 24/09/2026, 28 bars). */
+ *  Pearson's R of the fit. σ is the sample deviation (divided by n − 1). */
 export function linregress(ys: number[]): { m: number; b: number; sd: number; r: number } | null {
   const n = ys.length;
   if (n < 2) return null;
@@ -58,16 +56,15 @@ export type RegressionLines = {
   upper: [Pt, Pt] | null;
   lower: [Pt, Pt] | null;
   /** Pearson's R of the fit — rendered under the DOWN line's start when
-   *  `showPearsons` (TV prepareLinearRegressionRenderersData). */
+   *  `showPearsons`. */
   pearsons: number;
   /** Anchor positions for points 0 / 1: on the base line at the first / last
-   *  fitted bar (TV `_updateAnchorsPrice`: the anchors take the base line's
-   *  start / end prices, swapped when point 0 is the later one). */
+   *  fitted bar (the anchors take the base line's start / end prices, swapped
+   *  when point 0 is the later one). */
   anchors: [Pt, Pt];
 };
 
-/** Extend a screen segment rightward to x = `toX` (TV styles.extendLines →
- *  per-line `extendright` clipped by intersectLineWithViewport). */
+/** Extend a screen segment rightward to x = `toX`. */
 function extendSegRight(seg: [Pt, Pt], toX: number): [Pt, Pt] {
   const [a, b] = seg;
   if (b.x <= a.x || toX <= b.x) return seg;
@@ -78,11 +75,10 @@ function extendSegRight(seg: [Pt, Pt], toX: number): [Pt, Pt] {
 /** Projected regression base line + deviation bands over the drawing's [t0,t1]
  *  range, or null when there's no data to fit / projection fails (the caller
  *  falls back to the stored screen segment). Band offsets are the style's
- *  upper/lower deviation multipliers × the residual σ (TV factory +2 / −2);
+ *  upper/lower deviation multipliers × the residual σ (factory +2 / −2);
  *  with "Use Upper / Lower Deviation" off, the largest bar high above / low
- *  below the base line, whatever the source (TV study, checked live with
- *  close and high sources). `extendRightToX` (pane width) extends all three
- *  lines right when the drawing's extend flag is on. */
+ *  below the base line, whatever the source. `extendRightToX` (pane width)
+ *  extends all three lines right when the drawing's extend flag is on. */
 export function regressionScreenLines(
   d: Drawing,
   coords: Coords | null,
@@ -131,11 +127,10 @@ export function regressionScreenLines(
   };
 }
 
-/* ── Anchored VWAP (LineToolAnchoredVWAP — study "anchoredvwap") ─────────────
- * Plots: VWAP + UpperBand/LowerBand #1..#3 at vwap ± mult·σ where σ is the
+/* ── Anchored VWAP ───────────────────────────────────────────────────────────
+ * Plots: VWAP + upper / lower bands #1..#3 at vwap ± mult·σ where σ is the
  * cumulative volume-weighted stdev of the source price from the anchor
- * (σ² = Σv·src² / Σv − vwap²). The source select mirrors the study's price
- * sources (631031 → 202637 studyAvailablePriceSources). */
+ * (σ² = Σv·src² / Σv − vwap²). The source is one of the price sources below. */
 
 export type VwapSource = NonNullable<Drawing["style"]["vwapSource"]>;
 
@@ -156,8 +151,8 @@ function sourcePrice(b: OHLC, src: VwapSource): number {
 /** A computed band (`index` = band #index + 1). */
 export type VwapBand = { level: LevelDef; index: number; upper: Pt[]; lower: Pt[] };
 
-/** Upper / lower line style of band `i` (TV UpperBand / LowerBand styles;
- *  older drawings fall back to the level's colour / width). */
+/** Upper / lower line style of band `i` (older drawings fall back to the
+ *  level's colour / width). */
 export function vwapBandLine(s: DrawingStyle, i: number, side: "upper" | "lower"): RegressionLine {
   const list = side === "upper" ? s.vwapUpper : s.vwapLower;
   const lvl = (s.levels ?? VWAP_BAND_DEFAULTS)[i];
@@ -229,7 +224,7 @@ function firstIndexAtOrAfter(bars: OHLC[], sec: number): number {
   return lo;
 }
 
-/** The VWAP value at the last bar (TV price-scale label), null when the
+/** The VWAP value at the last bar (price-scale label), null when the
  *  anchor is past the data. */
 export function vwapLastValue(d: Drawing, coords: Coords | null): number | null {
   return coords ? (vwapLast(d, coords.bars())?.vwap ?? null) : null;
@@ -254,7 +249,7 @@ export function vwapScreenSeries(d: Drawing, coords: Coords | null): VwapSeries 
   const out: VwapSeries = { line: [], bands: [] };
   if (!coords || anchorSec == null) return out;
   const src = d.style.vwapSource ?? "hlc3";
-  // TV calculate_stDev #k: only the enabled bands are computed.
+  // Only the enabled bands are computed.
   out.bands = (d.style.levels ?? VWAP_BAND_DEFAULTS).map((level, index) => ({ level, index, upper: [] as Pt[], lower: [] as Pt[] })).filter((b) => b.level.visible);
   const percent = d.style.vwapBandsMode === "percent";
   const bars = coords.bars();
@@ -276,8 +271,8 @@ export function vwapScreenSeries(d: Drawing, coords: Coords | null): VwapSeries 
     if (x == null || y == null) continue;
     out.line.push({ x, y });
     if (out.bands.length > 0) {
-      // TV: Standard Deviation = mult x sigma; Percentage = mult x 1% of the
-      // VWAP (checked live 25/09/2026: upper = vwap x 1.01 at mult 1).
+      // Standard Deviation = mult x sigma; Percentage = mult x 1% of the VWAP
+      // (upper = vwap x 1.01 at mult 1).
       const unit = percent ? vwap * 0.01 : data.sd[k];
       for (const band of out.bands) {
         const yu = coords.priceToY(vwap + band.level.coeff * unit);
@@ -290,13 +285,12 @@ export function vwapScreenSeries(d: Drawing, coords: Coords | null): VwapSeries 
   return out;
 }
 
-/* ── Position forecast (LineToolPrediction) ──────────────────────────────────
+/* ── Position forecast ───────────────────────────────────────────────────────
  * The vector is a quarter ellipse centred at (source.x, target.y) with
- * rx = |dx|, ry = |dy| (chunk 176288 `_drawImpl`: ctx.ellipse(i.x, r.y, a, s)).
- * Status resolves against the bar AT the target's time
- * (`recalculateStateByData`): up → success once that bar's high touches the
- * target price, down → its low; a passed target bar that never touched fails;
- * a target still in the future keeps waiting. */
+ * rx = |dx|, ry = |dy|. Status resolves against the bar AT the target's time:
+ * up → success once that bar's high touches the target price, down → its low;
+ * a passed target bar that never touched fails; a target still in the future
+ * keeps waiting. */
 
 export type ForecastStatus = "waiting" | "success" | "failure";
 
@@ -344,11 +338,11 @@ export function forecastStatus(d: Drawing, coords: Coords | null): ForecastStatu
   return isLast ? "waiting" : "failure";
 }
 
-/** Volume profile over a bar range (reference VbP study, rules in
- *  vbp-engine.ts): built from the chart symbol's lower-timeframe bars when the
- *  host gives them (`lower`: timeframe by the span of the range), else from
- *  the chart bars. `developing`: the POC / VA high / VA low of the profile up
- *  to the end of each chart bar. Returns null when the range holds no bars. */
+/** Volume profile over a bar range (rules in vbp-engine.ts): built from the
+ *  chart symbol's lower-timeframe bars when the host gives them (`lower`:
+ *  timeframe by the span of the range), else from the chart bars.
+ *  `developing`: the POC / VA high / VA low of the profile up to the end of
+ *  each chart bar. Returns null when the range holds no bars. */
 export type VolumeProfile = {
   lo: number;
   hi: number;

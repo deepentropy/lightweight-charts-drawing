@@ -9,10 +9,10 @@ import { arcSamples, bezierSamples, cubicSamples, rectEdgeMidpoints, sineSamples
 import { rectangleTextLayout } from "../kinds/rectangle-text";
 import { rotatedRectCorners } from "../rotated-rect";
 import type { Scene, SceneItem } from "./types";
-import { textCrossesLine, tvTextItems } from "./text";
+import { textCrossesLine, textLayoutItems } from "./text";
 import { endArrowItems, SQUARE_ANCHORS } from "./lines";
 
-/** Hover raises a fillable shape's fill slightly (TV affordance). */
+/** Hover raises a fillable shape's fill slightly. */
 const HOVER_FILL_DELTA = 0.06;
 
 export function shapeFill(s: DrawingStyle, hovered: boolean): { fill: string; fillOpacity: number } {
@@ -23,7 +23,7 @@ export function shapeFill(s: DrawingStyle, hovered: boolean): { fill: string; fi
   return f;
 }
 
-/** Stored `text` centered inside a shape (TV: rectangle / circle / ellipse
+/** Stored `text` centered inside a shape (rectangle / circle / ellipse
  *  carry an editable text). */
 export function shapeTextItems(d: Drawing, cx: number, cy: number, s: DrawingStyle): SceneItem[] {
   if (!d.text) return [];
@@ -42,8 +42,8 @@ export function shapeTextItems(d: Drawing, cx: number, cy: number, s: DrawingSty
   }];
 }
 
-/** Endpoint arrowheads (TV `leftEnd`/`rightEnd`) for a sampled curve: the
- *  tip sits on the stored endpoint, opening back along the local tangent. */
+/** Endpoint arrowheads (`leftEnd` / `rightEnd`) for a sampled curve: the tip
+ *  sits on the stored endpoint, opening back along the local tangent. */
 export function curveEndArrowItems(base: Pt[], s: DrawingStyle): SceneItem[] {
   if (base.length < 2) return [];
   const out: SceneItem[] = [];
@@ -59,17 +59,16 @@ const anchorsIf = (selected: boolean, pts: Pt[], squares?: readonly number[]): S
 
 export function sceneRectangle(d: Drawing, pts: Pt[], selected: boolean, w: number, s: DrawingStyle, hovered: boolean): Scene {
   const [a, b] = pts;
-  // TV extend: the box (fill, border, middle line) runs from −lineWidth /
-  // to pane width + lineWidth on the extended side.
+  // Extend: the box (fill, border, middle line) runs from −lineWidth / to
+  // pane width + lineWidth on the extended side.
   const left = s.extendLeft ? -s.width : Math.min(a.x, b.x);
   const right = s.extendRight ? w + s.width : Math.max(a.x, b.x);
   const top = Math.min(a.y, b.y);
   const bottom = Math.max(a.y, b.y);
   const f = shapeFill(s, hovered);
-  // TV rectangle text (kinds/rectangle-text.ts). The middle line (TV
-  // fillRectWithBorder: after the fill, before the border, at floor of the
-  // box middle, butt caps) is cut behind a Middle ("Inside") text when the
-  // text crosses it.
+  // Rectangle text (kinds/rectangle-text.ts). The middle line (after the
+  // fill, before the border, at floor of the box middle, butt caps) is cut
+  // behind a Middle ("Inside") text when the text crosses it.
   const label = rectangleTextLayout(d, pts, w);
   const ml = s.rectMiddleLine;
   const out: Scene = [{
@@ -87,8 +86,8 @@ export function sceneRectangle(d: Drawing, pts: Pt[], selected: boolean, w: numb
       cap: "butt", clip: cut, inert: true,
     });
   }
-  if (label) out.push(tvTextItems(label, s.textColor ?? s.color, s.bold, s.italic));
-  // TV rectangles: 8 anchors — 4 corners + 4 edge midpoints (each midpoint
+  if (label) out.push(textLayoutItems(label, s.textColor ?? s.color, s.bold, s.italic));
+  // Rectangles: 8 anchors — 4 corners + 4 edge midpoints (each midpoint
   // drags only its edge).
   out.push(...anchorsIf(selected, [...bboxCorners(a, b), ...rectEdgeMidpoints(a, b)], SQUARE_ANCHORS.rectangle));
   return out;
@@ -98,7 +97,7 @@ export function sceneRotatedRectangle(d: Drawing, pts: Pt[], selected: boolean, 
   const fmt2 = d.fmt === 2;
   const corners = rotatedRectCorners(pts, fmt2);
   const f = fillStyle(s);
-  // TV anchors: p0, p1 and the 4 corners (every corner drives the width).
+  // Anchors: p0, p1 and the 4 corners (every corner drives the width).
   const anchors = fmt2 ? [pts[0], pts[1], ...corners] : pts;
   return [
     { t: "polygon", pts: corners, fill: f.fill, fillOpacity: f.fillOpacity, stroke: s.color, strokeWidth: s.width, dash: dashFor(s), join: "round" },
@@ -196,7 +195,7 @@ export function sceneCurve(pts: Pt[], selected: boolean, s: DrawingStyle): Scene
     : [pts[0], { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 }, pts[1]];
   const [a, ctrl, b] = full;
   const stroke = bezierSamples(full, !!s.extendLeft, !!s.extendRight);
-  // Fill closes the UNEXTENDED curve back to its chord (TV fillBackground).
+  // Fill closes the UNEXTENDED curve back to its chord.
   const base = s.extendLeft || s.extendRight ? bezierSamples(full) : stroke;
   return curveScene(pts, selected, s, stroke, base, [[a, ctrl], [b, ctrl]]);
 }
@@ -218,7 +217,7 @@ export function sceneDoubleCurve(pts: Pt[], selected: boolean, s: DrawingStyle):
   return curveScene(pts, selected, s, stroke, base, [[a, c1], [b, c2]]);
 }
 
-/** TV sector: radial gradient wedge from p0 with radius |p0 p1|, from the
+/** Sector: radial gradient wedge from p0 with radius |p0 p1|, from the
  *  p1 direction to the p2 direction (shortest way). */
 export function sceneSector(pts: Pt[], selected: boolean, s: DrawingStyle): Scene {
   const [p0, p1, p2raw] = pts;
@@ -254,13 +253,13 @@ export function sceneSector(pts: Pt[], selected: boolean, s: DrawingStyle): Scen
   ];
 }
 
-/** TV cyclic lines: vertical lines every |p1 p2| bars from p1 to the pane
+/** Cyclic lines: vertical lines every |p1 p2| bars from p1 to the pane
  *  edge, and the dashed anchor connector. */
 export function sceneCyclicLines(pts: Pt[], selected: boolean, w: number, h: number, s: DrawingStyle): Scene {
   const [p1, p2] = pts;
   const unit = p2.x - p1.x;
   const dash = dashFor(s);
-  // anchor connector (TV: #808080 dashed 1px between the two clicks)
+  // anchor connector (#808080 dashed 1px between the two clicks)
   const out: Scene = [{ t: "line", a: p1, b: p2, stroke: "#808080", strokeWidth: 1, dash: "6 4" }];
   if (Math.abs(unit) >= 2) {
     for (let x = p1.x; unit > 0 ? x <= w + 2 : x >= -2; x += unit) {
@@ -279,7 +278,7 @@ export function sceneSineLine(pts: Pt[], selected: boolean, w: number, s: Drawin
   return out;
 }
 
-/** TV time cycles: half circles of diameter |p1 p2| on the p1 level, repeated
+/** Time cycles: half circles of diameter |p1 p2| on the p1 level, repeated
  *  over the whole pane width. */
 export function sceneTimeCycles(pts: Pt[], selected: boolean, w: number, s: DrawingStyle): Scene {
   const [p1, p2] = pts;

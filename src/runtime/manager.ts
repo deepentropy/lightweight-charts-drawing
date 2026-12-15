@@ -1,10 +1,10 @@
 /*
- * DrawingManager — the library runtime (port phase 3.3): TradingView-style
- * drawing tools on a lightweight-charts chart, built on the shared core
- * (src/core). One series primitive draws every drawing, the placement preview
- * and the anchors in one canvas pass (scene -> canvas); the pointer / key
- * gestures reproduce OpenTrader's overlay with the core interaction functions
- * (placement, magnet, Shift constraints, anchor / body drags, hit tests).
+ * DrawingManager — the library runtime (port phase 3.3): drawing tools on a
+ * lightweight-charts chart, built on the shared core (src/core). One series
+ * primitive draws every drawing, the placement preview and the anchors in one
+ * canvas pass (scene -> canvas); the pointer / key gestures reproduce
+ * OpenTrader's overlay with the core interaction functions (placement,
+ * magnet, Shift constraints, anchor / body drags, hit tests).
  *
  * The host keeps what is not drawing logic: undo stack, storage, settings
  * dialogs, inline text / table editors, toolbar, context menu. It listens to
@@ -42,17 +42,17 @@ export type DrawingManagerOptions = {
   bars?: () => OHLC[];
   /** Chart font for the drawings' text. Default: the chart layout font. */
   fontFamily?: string;
-  /** Magnet (TV weak / strong OHLC snap). Default "off". */
+  /** Magnet (weak / strong OHLC snap). Default "off". */
   magnet?: MagnetMode;
   /** Magnet candidates from the host: for the cursor's time, the bar `time` to place the point on and the prices
    *  to snap to (replaces the series OHLC). null or an empty list = no snap. Needs `magnet` weak / strong. */
   magnetSource?: (time: Time) => { time: Time; values: readonly number[] } | null;
-  /** Chart interval for the per-interval visibility of drawings (TV
+  /** Chart interval for the per-interval visibility of drawings (the
    *  Visibility tab), e.g. "30", "1D". Unset = every drawing shown. */
   interval?: string;
   /** Time zone / intraday flag for dates in labels. Default UTC, intraday. */
   timeInfo?: () => { timeZone: string; intraday: boolean };
-  /** Keep the tool armed after a placement (TV "Keep drawing"). */
+  /** Keep the tool armed after a placement ("Keep drawing"). */
   stayInDrawingMode?: boolean;
   /** Window key handling: Escape cascade, Delete / Backspace removal. Default true. false: no key listener is added;
    *  Shift / Ctrl / Cmd of a pointer gesture are still read from the pointer events. */
@@ -60,10 +60,10 @@ export type DrawingManagerOptions = {
   /** Label text hook: called for every label with its default text and raw numbers; return the text to draw (undefined / null = the default, "" = empty). */
   formatLabel?: LabelFormatter;
   /** Place the first two points of a tool with two or more fixed points by
-   *  press, drag and release (TV). A movement under 3 px is a click, so
-   *  click-click still works. Default false (click placement only). */
+   *  press, drag and release. A movement under 3 px is a click, so click-click
+   *  still works. Default false (click placement only). */
   dragToPlace?: boolean;
-  /** Keep a placement inside the pane (TV): with a point pending, a press outside the pane is
+  /** Keep a placement inside the pane: with a point pending, a press outside the pane is
    *  accepted and lands on the nearest pane edge; the placement preview, a dragToPlace release and
    *  the pointer of a handle / body drag are clamped to the pane (a body drag can still move the
    *  drawing's other anchors past the edge). Default false (a press outside the pane is ignored). */
@@ -110,7 +110,7 @@ export type DrawingManagerEvents = {
    *  second finger or Escape, a touch press of a placement that the browser cancels or that lifts outside the
    *  pane with no point left pending. */
   gestureEnd: () => void;
-  /** A click on a cell of a selected table (TV in-place editing): the host
+  /** A click on a cell of a selected table (in-place editing): the host
    *  opens its editor over `box` (pane coordinates) and calls
    *  setTableCellText; endTableEdit when it closes. */
   tableEdit: (d: Drawing, cell: TableCellRef, box: { left: number; top: number; width: number; height: number }) => void;
@@ -139,7 +139,7 @@ export class DrawingManager {
   private readonly listeners: Listeners = { change: new Set(), add: new Set(), update: new Set(), remove: new Set(), selection: new Set(), tool: new Set(), visibility: new Set(), textEdit: new Set(), gestureEnd: new Set(), tableEdit: new Set() };
   private list: Drawing[] = [];
   private selected: string[] = [];
-  /** TV "Hide all drawings": off = nothing is drawn or hit (not saved). */
+  /** "Hide all drawings": off = nothing is drawn or hit (not saved). */
   private visible = true;
   private hovered: { id: string; anchor: number } | null = null;
   private spec: OverlaySpec | null = null;
@@ -147,11 +147,11 @@ export class DrawingManager {
   private pending: DataPoint[] = [];
   private cursor: Pt | null = null;
   private gesture: Gesture | null = null;
-  /** TV table UI of the selected table: active cell, open editor, hovered
+  /** UI state of the selected table: active cell, open editor, hovered
    *  resize edge. */
   private tableUi: TableUi | null = null;
-  /** Cursor over the hovered drawing (TV: pointer, move when selected,
-   *  resize cursors on anchors and table edges), null = the chart's own. */
+  /** Cursor over the hovered drawing (pointer, move when selected, resize
+   *  cursors on anchors and table edges), null = the chart's own. */
   private hoverCursor: string | null = null;
   /** Modifiers held on the keyboard (used when `keyboard !== false`) and on the latest pointer event (used when `keyboard: false`). */
   private keyShift = false;
@@ -197,7 +197,7 @@ export class DrawingManager {
     }
     this.listen(window, "blur", () => { this.keyShift = this.keyCtrl = this.ptrShift = this.ptrCtrl = false; });
     // Images load asynchronously (core image cache, filled by the host's
-    // reader): redraw, and drop an image drawing whose file failed (TV).
+    // reader): redraw, and drop an image drawing whose file failed.
     this.off.push(onImagesChanged(() => {
       for (const d of this.list) if (d.kind === "image" && drawingImageFailed(d.image?.name)) this.remove(d.id);
       this.redraw();
@@ -257,7 +257,7 @@ export class DrawingManager {
     this.dropHidden();
     this.redraw();
   }
-  /** TV "Hide all drawings": hide / show every drawing without touching
+  /** "Hide all drawings": hide / show every drawing without touching
    *  them (the drawings' own `hidden` flag and the saved JSON stay as they
    *  are). Hiding disarms the tool and clears the selection. */
   setDrawingsVisible(visible: boolean): void {
@@ -342,7 +342,7 @@ export class DrawingManager {
     this.select([]);
     this.changed();
   }
-  /** Z-order (TV Visual order): the list order is the draw order. */
+  /** Z-order (Visual order): the list order is the draw order. */
   bringToFront(id: string): void {
     this.reorder(id, this.list.length - 1);
   }
@@ -360,7 +360,7 @@ export class DrawingManager {
     return this.selected;
   }
 
-  /** TV image: placed at the pane centre at its initial size (a quarter of
+  /** Image: placed at the pane centre at its initial size (a quarter of
    *  the pane at most) and selected. The file must be known to the core
    *  image cache (cacheImage / setImageReader) under `name`. */
   addImage(img: { name: string; width: number; height: number; transparency?: number }): string | null {
@@ -378,7 +378,7 @@ export class DrawingManager {
     return id;
   }
 
-  /** TV "Anchor drawing" (text, pin, table): an anchored drawing keeps its
+  /** "Anchor drawing" (text, pin, table): an anchored drawing keeps its
    *  pane position when the chart scrolls; toggling back turns it into a
    *  time / price point again. Returns whether the drawing changed. */
   toggleAnchored(id: string): boolean {
@@ -405,7 +405,7 @@ export class DrawingManager {
     if (this.tableUi) this.tableUi = { ...this.tableUi, editing: false };
     this.redraw();
   }
-  /** TV table context actions on the active cell (insert after it, or at the
+  /** Table context actions on the active cell (insert after it, or at the
    *  end without one; remove its row / column). */
   tableOp(id: string, op: TableOp): void {
     const d = this.get(id);
@@ -453,8 +453,8 @@ export class DrawingManager {
   // ── rendering (called by the primitive) ─────────────────────────────────
 
   /** Every visible drawing, then the placement preview, as scenes in pane
-   *  coordinates, with the anchor state of their drawing (TV ring stroke 2
-   *  when selected, the hovered anchor's halo). */
+   *  coordinates, with the anchor state of their drawing (ring stroke 2 when
+   *  selected, the hovered anchor's halo). */
   scenes(w: number, h: number): { scene: Scene; selected: boolean; hoveredAnchor: number }[] {
     const out: { scene: Scene; selected: boolean; hoveredAnchor: number }[] = [];
     const c = this.coords;
@@ -465,8 +465,8 @@ export class DrawingManager {
       if (!pts) continue;
       const sel = this.selected.includes(d.id);
       const hov = this.hovered?.id === d.id && !d.locked;
-      // TV shows a drawing's anchors on hover too; locked drawings and an
-      // armed tool keep hover feedback off.
+      // A drawing's anchors show on hover too; locked drawings and an armed
+      // tool keep hover feedback off.
       const active = sel || (hov && !this.spec);
       const tableUi = d.kind === "table" && sel && this.tableUi?.id === d.id ? this.tableUi : null;
       const scene = sceneOf(d, pts, { w, h, coords: c, selected: active && !d.locked, hovered: hov, textSelected: sel, tableUi });
@@ -590,9 +590,9 @@ export class DrawingManager {
   private magnet(): { enabled: boolean; mode: "weak" | "strong" } {
     const m = this.opts.magnet ?? "off";
     const mode = m === "strong" ? "strong" : "weak";
-    // TV (magnet module 32742): Shift turns it off once a tool is being
-    // created (after the first point) or an anchor is dragged; Ctrl / Cmd
-    // inverts it (off -> strong).
+    // Shift turns the magnet off once a tool is being created (after the
+    // first point) or an anchor is dragged; Ctrl / Cmd inverts it
+    // (off -> strong).
     const busy = this.pending.length > 0 || (!!this.gesture?.active && this.gesture.mode.hit === "handle");
     if (this.shift && busy) return { enabled: false, mode };
     if (this.ctrl) return { enabled: m === "off", mode: "strong" };
@@ -622,11 +622,11 @@ export class DrawingManager {
   }
 
   /** `touch`: a fill counts as the drawing's body; a mouse or pen press on
-   *  a fill passes through to the chart (TV MOVEPOINT_BACKGROUND).
+   *  a fill passes through to the chart.
    *  `touchLike`: a touch / pen pointer, hit with `touchHitTolerance`. */
   private hitTopmost(sp: Pt, touch: boolean, touchLike: boolean): { drawing: Drawing; mode: HitResult; pts: Pt[] } | null {
     const { w, h } = this.paneSize();
-    // Drawings are clipped to the pane (TV): nothing hits over the axes.
+    // Drawings are clipped to the pane: nothing hits over the axes.
     if (sp.x < 0 || sp.x > w || sp.y < 0 || sp.y > h) return null;
     const test = (tolerance?: number) => (d: Drawing): HitResult | null => {
       if (!this.shown(d)) return null;
@@ -641,7 +641,7 @@ export class DrawingManager {
       const exact = pickTopmostHit(this.list, test(), { fills: false });
       if (exact) pick = { item: exact.item, hit: test(wide)(exact.item) ?? exact.hit };
     }
-    // Strokes, handles and text of every drawing before any fill (TV).
+    // Strokes, handles and text of every drawing before any fill.
     pick ??= pickTopmostHit(this.list, test(wide), { fills: touch });
     const pts = pick && screenPoints(this.coords, pick.item, { w, h });
     return pick && pts ? { drawing: pick.item, mode: pick.hit, pts } : null;
@@ -748,7 +748,7 @@ export class DrawingManager {
     const t = e.target as HTMLElement | null;
     if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
     if (e.key === "Escape") {
-      // TV cascade: pending points -> the armed tool -> the selection.
+      // Cascade: pending points -> the armed tool -> the selection.
       if (this.pending.length) {
         this.pending = [];
         this.redraw();
@@ -776,7 +776,7 @@ export class DrawingManager {
     }
     const hit = this.hitTopmost(sp, e.pointerType === "touch", isTouchLike(e));
     this.setHover(hit ? { id: hit.drawing.id, anchor: hit.mode.hit === "handle" ? hit.mode.handleIndex : -1 } : null);
-    // TV table: the hovered row / column edge of the selected table.
+    // Table: the hovered row / column edge of the selected table.
     const edge = hit?.drawing.kind === "table" && hit.mode.hit === "handle" ? tableEdgeOf(hit.mode.handleIndex) : null;
     const ui = this.tableUi;
     if (hit?.drawing.kind === "table" && this.selected.includes(hit.drawing.id)) {
@@ -862,13 +862,13 @@ export class DrawingManager {
 
   private placementClick(spRaw: Pt): void {
     const spec = this.spec!;
-    // TV image: placed by the host (file dialog), not by a click.
+    // Image: placed by the host (file dialog), not by a click.
     if (spec.kind === "image") return;
     const sp = spRaw;
     const pend = this.pending;
     const c = this.coords;
-    // Variable length (TV addPoint): a click on the last vertex finishes, on
-    // the first vertex of a polyline closes it.
+    // Variable length: a click on the last vertex finishes, on the first
+    // vertex of a polyline closes it.
     if (spec.variableLength && pend.length >= 1) {
       const near = (v: DataPoint) => {
         const p = projectPoint(c, v);
@@ -885,7 +885,7 @@ export class DrawingManager {
     }
     const dp0 = this.dataAt(sp);
     if (!dp0) return;
-    // Shift: the TV per-tool placement rule (45° against the previous point,
+    // Shift: the per-tool placement rule (45° against the previous point,
     // square, Gann fixed increments; the ellipse ends as a circle).
     const sh = this.shift ? shiftPlacementPoint(spec.kind, pend, dp0, c) : { point: dp0 };
     const dp = sh.point;
@@ -898,7 +898,7 @@ export class DrawingManager {
     }
     const { w, h } = this.paneSize();
     let placed = finishPlacement(spec.kind, next, c, { w, h }, { glyph: this.glyph });
-    // TV signpost addPoint: the click height sets the label position.
+    // Signpost: the click height sets the label position.
     if (placed && spec.kind === "signpost") {
       placed = { ...placed, style: { ...defaultStyleFor("signpost"), signpostPosition: signpostPositionFor(c, next[0], h) } } as NewDrawing;
     }
@@ -973,7 +973,7 @@ export class DrawingManager {
     if (active) this.emit("gestureEnd");
   }
 
-  /** Touch / pen press on an unselected drawing (TV mobile): the chart keeps the gesture, so a swipe pans; a
+  /** Touch / pen press on an unselected drawing: the chart keeps the gesture, so a swipe pans; a
    *  release within TAP_SLOP and tapMaxDuration of the press (a tap) selects the drawing; a longer hold does not. */
   private tapSelect(id: string, sp0: Pt): void {
     const t0 = performance.now();
@@ -1013,7 +1013,7 @@ export class DrawingManager {
     else this.afterPlacement();
   }
 
-  /** TV selects every new drawing once placed; text tools ask the host for
+  /** Every new drawing is selected once placed; text tools ask the host for
    *  their editor. */
   private placeNew(nd: NewDrawing, textAt: Pt | null): void {
     const id = this.add(nd);
@@ -1029,7 +1029,7 @@ export class DrawingManager {
   }
 
   /** Brush / highlighter: press, drag (a vertex every FREEHAND_SAMPLE_PX),
-   *  release commits (no magnet, like TV). */
+   *  release commits (no magnet). */
   private startFreehand(sp0: Pt): void {
     const spec = this.spec!;
     const dp0 = unproject(this.coords, sp0);
@@ -1066,12 +1066,12 @@ export class DrawingManager {
     const hit = this.hitTopmost(sp, e.pointerType === "touch", isTouchLike(e));
     const multiKey = e.ctrlKey || e.metaKey;
     if (!hit) {
-      // Ctrl+click on empty space keeps the selection (TV); a plain click
+      // Ctrl+click on empty space keeps the selection; a plain click
       // clears it and the chart pans as usual.
       if (!multiKey && this.selected.length) this.select([]);
       return;
     }
-    // Touch / pen on an unselected drawing: a swipe pans the chart, a tap selects (TV mobile).
+    // Touch / pen on an unselected drawing: a swipe pans the chart, a tap selects.
     if (isTouchLike(e) && !this.selected.includes(hit.drawing.id)) {
       this.tapSelect(hit.drawing.id, sp);
       return;
@@ -1098,7 +1098,7 @@ export class DrawingManager {
             .map((d) => ({ start: d, startScreen: screenPoints(this.coords, d, pane) }))
             .filter((m): m is { start: Drawing; startScreen: Pt[] } => !!m.startScreen)
         : undefined;
-    // TV gates body drags on selection: a press on an unselected drawing's
+    // Body drags are gated on selection: a press on an unselected drawing's
     // body only selects it; anchor drags engage at once.
     this.gesture = {
       id: hit.drawing.id,
@@ -1125,7 +1125,7 @@ export class DrawingManager {
       if (g && !g.active) {
         if (g.pendingToggle) this.toggle(g.id);
         else if (g.pendingCollapse) this.select([g.id]);
-        // TV table: a click on a cell of the already selected table makes it
+        // Table: a click on a cell of the already selected table makes it
         // the active cell and opens its editor; a corner anchor clears it.
         if (g.start.kind === "table" && !multiKey) {
           if (g.mode.hit === "body" && g.mode.cell && wasSelected) this.openCell(g.start, g.mode.cell);
@@ -1135,7 +1135,7 @@ export class DrawingManager {
           }
         }
       }
-      // TV image endChanging: the centre goes back to its bar.
+      // Image, at the end of a drag: the centre goes back to its bar.
       if (g?.active && g.start.kind === "image") {
         const cur = this.get(g.id);
         if (cur?.image?.dx != null) {
@@ -1155,7 +1155,7 @@ export class DrawingManager {
     if (!g.active) {
       if (!g.canDrag) return;
       if (Math.hypot(cur.x - g.startCursor.x, cur.y - g.startCursor.y) < DRAG_THRESHOLD) return;
-      // Ctrl + body drag of a single drawing clones it (TV): the copy stays,
+      // Ctrl + body drag of a single drawing clones it: the copy stays,
       // the original moves.
       if (g.pendingToggle && g.mode.hit === "body" && !g.group) {
         const { id: _id, ...copy } = g.start;
@@ -1167,7 +1167,7 @@ export class DrawingManager {
       g.pendingCollapse = false;
     }
     if (g.group) {
-      // Shift: TV H/V lock of the move (./shift lockAxisDelta).
+      // Shift: H/V lock of the move (./shift lockAxisDelta).
       const l0 = { dx: cur.x - g.startCursor.x, dy: cur.y - g.startCursor.y };
       const { dx, dy } = this.shift ? lockAxisDelta(l0.dx, l0.dy) : l0;
       for (const m of g.group) {
@@ -1200,8 +1200,8 @@ export class DrawingManager {
   }
 
   /** The live placement preview: the real tool with the cursor standing in
-   *  for the unplaced points (TV), the real freehand stroke, or the segment
-   *  rubber band (patterns, Elliott, variable-length tools). */
+   *  for the unplaced points, the real freehand stroke, or the segment rubber
+   *  band (patterns, Elliott, variable-length tools). */
   private previewScene(w: number, h: number): Scene | null {
     const spec = this.spec;
     const p = this.pending;

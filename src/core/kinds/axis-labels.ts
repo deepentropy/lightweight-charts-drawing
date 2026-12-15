@@ -2,7 +2,7 @@
  * Axis labels of a drawing (port phase 3; the rules of OpenTrader's overlay:
  * renderAxisParts + the price-line sync):
  *   - vertical / cross line with Show time: its time on the time axis, in the
- *     line colour (TV showTime);
+ *     line colour;
  *   - long / short position (Price labels on by default): the entry, target
  *     and stop prices on the price axis (grey, green, red);
  *   - any other tool with Price labels: the price of each point, in the

@@ -13,14 +13,14 @@ import { priceLabelLayout, priceLabelPath, priceLabelText } from "../kinds/text-
 import { applyOpacity, parseColor } from "../color";
 import type { Scene, SceneItem } from "./types";
 
-/* ---------- arrow marker (2-point; LineToolArrowMarker) ----------
- * TV geometry (line-tool-arrow-marker chunk): a filled arrow whose OUTLINE
- * tapers from a point at the tail (p0) to a swept head at p1. The head length
- * scales with the segment: 18px under a 92px threshold, else clamp(0.25·len,
- * 18…106, ≤0.9·len); the outline stroke scales clamp(round(0.02·len), 2…5).
- * Segments shorter than 22px draw at the 22px minimum (tail pushed back), and
- * a degenerate zero-length marker draws as a 9px dot. Optional style text
- * anchors at the tail, placed opposite the arrow direction. */
+/* ---------- arrow marker (2-point) ----------
+ * Geometry: a filled arrow whose OUTLINE tapers from a point at the tail (p0)
+ * to a swept head at p1. The head length scales with the segment: 18px under
+ * a 92px threshold, else clamp(0.25·len, 18…106, ≤0.9·len); the outline
+ * stroke scales clamp(round(0.02·len), 2…5). Segments shorter than 22px draw
+ * at the 22px minimum (tail pushed back), and a degenerate zero-length marker
+ * draws as a 9px dot. Optional style text anchors at the tail, placed
+ * opposite the arrow direction. */
 function arrowMarkerHeadLen(len: number): number {
   if (len < 92) return 18;
   return Math.min(Math.max(len * 0.25, 18), 106, len * 0.9);
@@ -37,13 +37,13 @@ export function sceneArrowMarker(pts: Pt[], selected: boolean, s: DrawingStyle):
           fontStyle: s.italic ? "italic" : "normal", fill: s.textColor ?? s.color, inert: true,
         }]
       : [];
-  // Degenerate marker (both clicks on the same spot): TV draws a 9px circle.
+  // Degenerate marker (both clicks on the same spot): a 9px circle.
   if (rawLen < 1) {
     const out: Scene = [{ t: "circle", cx: b.x, cy: b.y, r: 9, fill: s.color }, ...textItems(b.x + 12, b.y + fs * 0.35, "start")];
     if (selected) out.push({ t: "anchors", pts: [b] });
     return out;
   }
-  // Enforce TV's 22px minimum drawable length (tail pushed back behind p1).
+  // Enforce the 22px minimum drawable length (tail pushed back behind p1).
   let a = a0;
   if (rawLen < 22) {
     const u = { x: (b.x - a0.x) / rawLen, y: (b.y - a0.y) / rawLen };
@@ -72,8 +72,8 @@ export function sceneArrowMarker(pts: Pt[], selected: boolean, s: DrawingStyle):
     ...profile.slice(0, profile.length - 1).reverse().map((o) => at(o, -1)),
   ];
   const strokeW = Math.min(5, Math.max(2, Math.round(0.02 * len)));
-  // Text placement: opposite the arrow's direction, off the tail (TV).
-  const dirAng = Math.atan2(dxv, dyv); // TV convention: atan2(dx, dy)
+  // Text placement: opposite the arrow's direction, off the tail.
+  const dirAng = Math.atan2(dxv, dyv); // convention: atan2(dx, dy)
   let tx = a0.x;
   let ty = a0.y;
   let anchor: "start" | "middle" | "end" = "middle";
@@ -95,11 +95,11 @@ export function sceneArrowMarker(pts: Pt[], selected: boolean, s: DrawingStyle):
   return out;
 }
 
-/** TV arrow mark (line-tool-arrow-mark, module 501042): block arrow with its
- *  tip on the point — head 12px long × 19.5px wide, stem 10px long × 10px
- *  wide, filled in the arrow colour. Optional text (TV `text`, font 14,
- *  colour = the text colour): centred, its box (padding fs/3) 20px below the
- *  point for an up arrow, 20px above it for a down arrow. */
+/** Arrow mark: block arrow with its tip on the point — head 12px long ×
+ *  19.5px wide, stem 10px long × 10px wide, filled in the arrow colour.
+ *  Optional text (`text`, font 14, colour = the text colour): centred, its
+ *  box (padding fs/3) 20px below the point for an up arrow, 20px above it for
+ *  a down arrow. */
 function arrowMarkPath(c: Pt, dir: "up" | "down"): string {
   const k = dir === "up" ? 1 : -1;
   const head = k * 12;
@@ -115,7 +115,7 @@ export function sceneArrowMark(d: Drawing, pts: Pt[], selected: boolean, s: Draw
   const fs = s.fontSize ?? 14;
   const out: Scene = [{ t: "path", d: arrowMarkPath(c, dir), fill: s.color }];
   if (box) {
-    // TV hit-tests the text box too: transparent pointer target
+    // The text box is a pointer target too: transparent rectangle
     out.push({ t: "rect", x: box.left, y: box.top, w: box.width, h: box.height, fill: "transparent" });
     box.lines.forEach((ln, i) => {
       out.push({
@@ -128,10 +128,9 @@ export function sceneArrowMark(d: Drawing, pts: Pt[], selected: boolean, s: Draw
   return out;
 }
 
-/* ---------- flag marker (1-point pennant on a pole; LineToolFlagMark) ----------
- * Geometry traced from the captured tool icon (tradingview-agent
- * tool-icons/flag-mark.svg): a swallowtail banner that flies up-and-right from
- * a vertical pole rooted at the anchor point. */
+/* ---------- flag marker (1-point pennant on a pole) ----------
+ * Geometry: a swallowtail banner that flies up-and-right from a vertical pole
+ * rooted at the anchor point. */
 const FLAG_POLE_H = 22;
 const FLAG_W = 17;
 const FLAG_H = 12;
@@ -159,10 +158,10 @@ export function sceneFlagMark(pts: Pt[], selected: boolean, s: DrawingStyle): Sc
   return out;
 }
 
-/** TV price label (line-tool-price-label): the price in a box whose bottom
- *  left is 9px right of and 15px above the point, a tail to the point, bold
- *  text 10px in (factory white 14px on tv-blue-500), border 2px, a 2.5px dot
- *  at the point ringed in the chart background. */
+/** Price label: the price in a box whose bottom left is 9px right of and 15px
+ *  above the point, a tail to the point, bold text 10px in (factory white
+ *  14px on blue), border 2px, a 2.5px dot at the point ringed in the chart
+ *  background. */
 export function scenePriceLabel(d: Drawing, pts: Pt[], selected: boolean, s: DrawingStyle, coords: Coords | null): Scene {
   const c = pts[0];
   const label = priceLabelText(d.points[0].price, coords);
@@ -186,7 +185,7 @@ const FONT_ICON_SIZE = 28;
  *  selected: a dashed box around it (no anchor handle). */
 export function sceneFontIcon(d: Drawing, pts: Pt[], selected: boolean): Scene {
   const [c] = pts;
-  // TV's factory glyph size is 72; drawings saved before the size existed
+  // The factory glyph size is 72; drawings saved before the size existed
   // keep the old 28px box.
   const size = d.style.fontSize ?? FONT_ICON_SIZE;
   const half = size / 2;
@@ -200,10 +199,10 @@ export function sceneFontIcon(d: Drawing, pts: Pt[], selected: boolean): Scene {
 
 /* ---------- candle replicas (bars-pattern / ghost-feed) ----------
  * Both draw OHLC candles between the two anchor points. bar-pattern renders
- * the FROZEN snapshot captured at placement (`d.pattern`, TV model) anchored
- * at p0 with a price offset — real scale, never renormalised — with display
- * modes (bars/line) and mirror/flip transforms from the style; only legacy
- * saves without a snapshot fall back to live-resampling into the box.
+ * the FROZEN snapshot captured at placement (`d.pattern`) anchored at p0 with
+ * a price offset — real scale, never renormalised — with display modes
+ * (bars/line) and mirror/flip transforms from the style; only legacy saves
+ * without a snapshot fall back to live-resampling into the box.
  * ghost-feed synthesises deterministic candles from its frozen seed +
  * amplitude (`d.ghost`), jittered by the style's variance. */
 const CANDLE_UP = "#089981";
@@ -226,11 +225,11 @@ function candleItems(bars: Candle[], bodyW: number): SceneItem[] {
   return out;
 }
 
-/** Bars pattern (TV line-tool-bars-pattern, module 432434). Geometry in
- *  kinds/bars-pattern.ts (shared with the hit test). HL / OC bars: 2px bars
- *  (x ± 1) filled and bordered in the tool colour at transparency 10; line
- *  modes: a 2px line at transparency 10. Without a snapshot TV draws two
- *  vertical lines and the P0-P1 median in cold gray. */
+/** Bars pattern. Geometry in kinds/bars-pattern.ts (shared with the hit
+ *  test). HL / OC bars: 2px bars (x ± 1) filled and bordered in the tool
+ *  colour at transparency 10; line modes: a 2px line at transparency 10.
+ *  Without a snapshot: two vertical lines and the P0-P1 median in grey
+ *  (#808080). */
 export function sceneBarsPattern(d: Drawing, pts: Pt[], selected: boolean, s: DrawingStyle, coords: Coords | null): Scene {
   if (d.kind !== "bar-pattern") return [];
   const [pa, pb] = pts;
@@ -285,23 +284,21 @@ const GHOST_BARS = 14;
 
 export function sceneGhostFeed(d: Drawing, pts: Pt[], selected: boolean, s: DrawingStyle, coords: Coords | null): Scene {
   if (d.kind !== "ghost-feed") return [];
-  // TV model (variable-length): every vertex pair is one drift segment; one
+  // Variable-length model: every vertex pair is one drift segment; one
   // candle per bar index along each leg — legs after the first skip their
-  // start vertex bar (GhostBarsSegment.generate: `_segmentIndex ? t.index + 1
-  // : t.index`) and the end vertex bar is always excluded, so a shared vertex
-  // never gets two candles. Amplitude frozen at placement (ATR-like), seed
-  // persisted so the simulation is stable across moves/reloads and resizes
-  // with a drag.
-  // TV line-tool-ghost-feed (module 868823). Segment n spans the bar indices
-  // [min, min + size) with size = |Δindex| (first segment) or |Δindex| − 1;
-  // its drift runs in screen space from the left point's price (e = 0) to
-  // the right point's price (e = size − 1). Each bar (TV `_createBar`,
-  // averageHL = the frozen amplitude): centre offset amp·(1 − 2r)·v, range
-  // amp·(1 + (0.5 − r)·v), open / close random inside the range. Candles:
-  // body up #ACE5DC / down #FAA1A4, border up #089981 / down #F23645, wick
-  // #808080, the whole candle layer at alpha 1 − transparency / 100 (50);
-  // body half-width floor(0.3 · bar spacing) (TV optimalBarWidth). The
-  // drift lines are cold gray #808080 1px.
+  // start vertex bar and the end vertex bar is always excluded, so a shared
+  // vertex never gets two candles. Amplitude frozen at placement (ATR-like),
+  // seed persisted so the simulation is stable across moves/reloads and
+  // resizes with a drag.
+  // Segment n spans the bar indices [min, min + size) with size = |Δindex|
+  // (first segment) or |Δindex| − 1; its drift runs in screen space from the
+  // left point's price (e = 0) to the right point's price (e = size − 1).
+  // Each bar (amp = the frozen amplitude): centre offset amp·(1 − 2r)·v,
+  // range amp·(1 + (0.5 − r)·v), open / close random inside the range.
+  // Candles: body up #ACE5DC / down #FAA1A4, border up #089981 / down
+  // #F23645, wick #808080, the whole candle layer at alpha
+  // 1 − transparency / 100 (50); body half-width floor(0.3 · bar spacing).
+  // The drift lines are grey #808080 1px.
   if (d.ghost && coords && d.points.length >= 2) {
     const amp = d.ghost.amplitude;
     const vt = Math.max(0, Math.min(1, (s.variance ?? 50) / 100));

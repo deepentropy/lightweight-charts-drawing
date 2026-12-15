@@ -71,7 +71,7 @@ export type SceneItem =
    *  size x size box at (x, y), painted in `color`. */
   | ({ t: "glyph"; x: number; y: number; size: number; glyph: string; color: string } & ItemBase)
   /** Cut-out region: every item naming it is drawn outside the polygons
-   *  (TV addExclusionArea, even-odd). Draws nothing itself. */
+   *  (even-odd). Draws nothing itself. */
   | { t: "clip"; name: string; polys: Pt[][] }
   /** Keep-inside clip: every item naming it is drawn inside the rectangle
    *  (e.g. Gann square arcs cut at the box). `idPrefix` names the host's
@@ -94,8 +94,8 @@ export type SceneItem =
   | { t: "hit"; a: Pt; b: Pt; width: number }
   /** Invisible curved pointer target (SVG path syntax). */
   | { t: "hitPath"; d: string; width: number }
-  /** Anchor handles (TV LineAnchorRenderer; the host draws them). `squares`
-   *  = indexes of one-axis anchors drawn as rounded squares. */
+  /** Anchor handles (the host draws them). `squares` = indexes of one-axis
+   *  anchors drawn as rounded squares. */
   | { t: "anchors"; pts: Pt[]; squares?: readonly number[] };
 
 export type Scene = SceneItem[];

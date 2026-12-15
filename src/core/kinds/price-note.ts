@@ -1,17 +1,17 @@
 /*
- * Price note price label (TV line-tool-price-note renderer), shared by the
- * overlay renderer and the hit test: the P0 price in a TV text box at P1,
- * placed by the P0 → P1 angle (TV alignByAngle, degrees, y down): up
- * (−135…−45) centred above, right (−45…45) to the right, down (45…135)
- * centred below, left otherwise to the left. Padding 6 / 8, 12px factory,
- * background + 1px border, radius 4. TV hit-tests the line (3px) and this box.
+ * Price note price label, shared by the overlay renderer and the hit test:
+ * the P0 price in a text box at P1, placed by the P0 → P1 angle (degrees, y
+ * down): up (−135…−45) centred above, right (−45…45) to the right, down
+ * (45…135) centred below, left otherwise to the left. Padding 6 / 8, 12px
+ * factory, background + 1px border, radius 4. The hit test takes the line
+ * (3px) and this box.
  */
 import type { Coords } from "../coords";
 import type { Drawing } from "../types";
 import type { Pt } from "../_shared";
 import { labelOrDefault } from "../labels";
 import { fixedText } from "../numbers";
-import { tvTextLayout } from "./tv-text";
+import { textLayout } from "./text-layout";
 
 export function priceNoteLabel(d: Drawing, pts: Pt[], digits: number, coords?: Coords | null) {
   const [a, b] = pts;
@@ -34,7 +34,7 @@ export function priceNoteLabel(d: Drawing, pts: Pt[], digits: number, coords?: C
     price: p0.price,
     digits,
   });
-  return tvTextLayout({
+  return textLayout({
     x: b.x,
     y: b.y,
     text,

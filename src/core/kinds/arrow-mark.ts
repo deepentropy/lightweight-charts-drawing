@@ -1,10 +1,9 @@
 /*
- * Arrow mark text box (TV line-tool-arrow-mark text renderer, module
- * 501042 + TextRenderer 385034), shared by the renderer and the hit test.
+ * Arrow mark text box, shared by the renderer and the hit test.
  * Box = the widest line + 2 · padding (fs / 3), rounded up to an even width;
  * height = lines · ceil(fs) + 2 · padding; centred on the point, its top 20px
- * below an up arrow, its bottom 20px above a down arrow. TV hit-tests the
- * text inside this box.
+ * below an up arrow, its bottom 20px above a down arrow. The text is
+ * hit-tested inside this box.
  */
 import type { Drawing } from "../types";
 import type { Pt } from "../_shared";

@@ -15,11 +15,11 @@ import { anchoredVpBox, fixedVpBox, regressionScreenLines, vwapBandLine, vwapScr
 import type { Scene, SceneItem } from "./types";
 import { levelFillOpacity } from "./levels";
 
-/** Regression trend (line-tool-regression-trend + module 742142): base line =
- *  the close-vs-index least-squares fit over [t0,t1]; bands at base ± dev·σ
- *  (style upper/lower deviation, factory +2/−2); channel fills between each
- *  band and the base; Pearson's R printed under the DOWN line's start (12px,
- *  centered, 4px below); styles.extendLines → all lines extend right.
+/** Regression trend: base line = the close-vs-index least-squares fit over
+ *  [t0,t1]; bands at base ± dev·σ (style upper/lower deviation, factory
+ *  +2/−2); channel fills between each band and the base; Pearson's R printed
+ *  under the DOWN line's start (12px, centered, 4px below); `extendLines` →
+ *  all lines extend right.
  *  Geometry comes from the shared data-series helper so the rendered shape and
  *  the hit region are computed identically. */
 export function sceneRegressionTrend(d: Drawing, pts: Pt[], selected: boolean, w: number, s: DrawingStyle, coords: Coords | null): Scene {
@@ -30,10 +30,10 @@ export function sceneRegressionTrend(d: Drawing, pts: Pt[], selected: boolean, w
     if (selected) out.push({ t: "anchors", pts });
     return out;
   }
-  // TV RegressionTrendPaneView: lines in the order down, base, up (visible
-  // ones only); the band between two neighbours is filled with the UPPER
-  // line's colour at the style transparency (up band blue, base-down band
-  // red); the lines are drawn opaque.
+  // Lines in the order down, base, up (visible ones only); the band between
+  // two neighbours is filled with the UPPER line's colour at the style
+  // transparency (up band blue, base-down band red); the lines are drawn
+  // opaque.
   const segs = [
     { seg: lines.lower, st: rl.down },
     { seg: lines.center, st: rl.base },
@@ -53,7 +53,7 @@ export function sceneRegressionTrend(d: Drawing, pts: Pt[], selected: boolean, w
       { t: "line", a: x.seg[0], b: x.seg[1], stroke: x.st.color, strokeWidth: x.st.width, dash: dashFor({ ...s, lineStyle: x.st.style }), cap: "round" },
     );
   }
-  // TV: "" + pearsons (full precision) under the down line's start, 12px,
+  // Pearson's R (full precision) under the down line's start, 12px,
   // centred, 4px below, in the down line colour.
   const l = lines.lower;
   if (s.showPearsons !== false && l) {
@@ -64,21 +64,20 @@ export function sceneRegressionTrend(d: Drawing, pts: Pt[], selected: boolean, w
     });
     out.push({ t: "text", x: l[0].x, y: l[0].y + 4, text: pearsonText, anchor: "middle", baseline: "hanging", size: 12, fill: rl.down.color, inert: true });
   }
-  // TV _updateAnchorsPrice: the anchors sit on the base line.
+  // The anchors sit on the base line.
   if (selected) out.push({ t: "anchors", pts: lines.anchors });
   return out;
 }
 
-/** Anchored VWAP (LineToolAnchoredVWAP): cumulative volume-weighted average of
- *  the source price from the anchor bar forward, plus the visible ±σ bands
- *  (vwap ± mult·σ of the cumulative weighted variance — the study's
- *  UpperBand/LowerBand plot pairs). Geometry from the shared data-series
- *  helper so the hit region matches. */
+/** Anchored VWAP: cumulative volume-weighted average of the source price from
+ *  the anchor bar forward, plus the visible ±σ bands (vwap ± mult·σ of the
+ *  cumulative weighted variance — the upper / lower band pairs). Geometry
+ *  from the shared data-series helper so the hit region matches. */
 export function sceneAnchoredVwap(d: Drawing, pts: Pt[], selected: boolean, w: number, s: DrawingStyle, coords: Coords | null): Scene {
   const dash = dashFor(s);
   const series = vwapScreenSeries(d, coords);
-  // TV draws no text on the chart for the anchored VWAP (study plots + axis
-  // labels only). Transparent target over the anchor (vwapHit's anchor test).
+  // No text is drawn on the chart for the anchored VWAP (plots + axis labels
+  // only). Transparent target over the anchor (vwapHit's anchor test).
   const badge: Scene = [{ t: "circle", cx: pts[0].x, cy: pts[0].y, r: HANDLE_RADIUS + HIT_TOLERANCE, fill: "transparent" }];
   if (selected) badge.push({ t: "anchors", pts });
   if (series.line.length < 2) {
@@ -96,9 +95,9 @@ export function sceneAnchoredVwap(d: Drawing, pts: Pt[], selected: boolean, w: n
   ];
   for (const band of series.bands) {
     if (band.upper.length < 2 || band.lower.length < 2) continue;
-    // TV areaBackground ("Background #1") fills between UpperBand and
-    // LowerBand only (band #1), in one colour (factory #4caf50, transparency 95).
-    // Unset = the factory (on, transparency 95), as the dialog shows it.
+    // The background fills between the upper and lower band #1 only, in one
+    // colour (factory #4caf50, transparency 95). Unset = the factory (on,
+    // transparency 95).
     if (s.fillBackground !== false && band.index === 0) {
       out.push({ t: "polygon", pts: [...band.upper, ...band.lower.slice().reverse()], fill: s.backgroundColor ?? "#4caf50", fillOpacity: levelFillOpacity({ ...s, transparency: s.transparency ?? 95 }), stroke: "none", inert: true });
     }
@@ -129,12 +128,12 @@ function vpEnglishVolume(v: number): string {
   return String(Math.round(v));
 }
 
-/** Volume profile (reference VbP study graphics, settings `vp`): the
- *  histogram box, the rows (Up/Down: up then down volume; Total: one bar in
- *  the up colours; Delta: |up − down| in the up or down colour; value area
- *  rows in the value area colours) at `percentWidth` % of the box from the
- *  placement edge, the row values, the VAH / VAL / POC lines across the box
- *  and the developing POC / VA step lines. */
+/** Volume profile (settings `vp`): the histogram box, the rows (Up/Down: up
+ *  then down volume; Total: one bar in the up colours; Delta: |up − down| in
+ *  the up or down colour; value area rows in the value area colours) at
+ *  `percentWidth` % of the box from the placement edge, the row values, the
+ *  VAH / VAL / POC lines across the box and the developing POC / VA step
+ *  lines. */
 function volumeProfileScene(box: NonNullable<ReturnType<typeof fixedVpBox>>, coords: Coords, d: Drawing): SceneItem[] {
   const s = volumeProfileStyle(d.kind, d.style);
   const { left, right, top, bottom, vp } = box;
@@ -210,10 +209,9 @@ function volumeProfileScene(box: NonNullable<ReturnType<typeof fixedVpBox>>, coo
   ];
 }
 
-/** Fixed range volume profile (reference LineToolFixedRangeVolumeProfile):
- *  profile over the bars between P0 and P1 (or P0 to the last bar with
- *  Extend Right); box = that time span × the bars' price range. Anchors at
- *  P0 / P1. */
+/** Fixed range volume profile: profile over the bars between P0 and P1 (or
+ *  P0 to the last bar with Extend Right); box = that time span × the bars'
+ *  price range. Anchors at P0 / P1. */
 export function sceneFixedRangeVolumeProfile(d: Drawing, pts: Pt[], selected: boolean, coords: Coords | null): Scene {
   const box = fixedVpBox(d, pts, coords);
   const out: Scene = box && coords ? volumeProfileScene(box, coords, d) : [];
@@ -221,8 +219,8 @@ export function sceneFixedRangeVolumeProfile(d: Drawing, pts: Pt[], selected: bo
   return out;
 }
 
-/** Anchored volume profile (reference LineToolAnchoredVolumeProfile): 1
- *  anchor; profile over the bars from the anchor to the last bar. */
+/** Anchored volume profile: 1 anchor; profile over the bars from the anchor
+ *  to the last bar. */
 export function sceneAnchoredVolumeProfile(d: Drawing, pts: Pt[], selected: boolean, coords: Coords | null): Scene {
   const box = anchoredVpBox(d, pts, coords);
   const out: Scene = box && coords ? volumeProfileScene(box, coords, d) : [];

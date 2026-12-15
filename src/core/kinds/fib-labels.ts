@@ -1,16 +1,14 @@
 /*
- * TV fib level labels (module 445750 LineToolPaneViewFibWithLabels
- * `_updateLabelForLevel` / `_updateRendererLabel` + TextRenderer
- * getTextAlignInBox): the coefficient (number, or percent with 2 decimals)
+ * Fib level labels: the coefficient (number, or percent with 2 decimals)
  * and / or " (price)", in a text box 4px from the level's end chosen by the
  * horizontal alignment; font = labelFontSize (factory 12).
  */
 import type { Coords } from "../coords";
 import { labelOrDefault } from "../labels";
 import { fixedText, percentText, shortText } from "../numbers";
-import { tvTextLayout } from "./tv-text";
+import { textLayout } from "./text-layout";
 
-/** Level value text (TV numeric / percentage formatter). */
+/** Level value text (numeric / percentage formatter). */
 export function fibCoeffText(coeff: number, percents: boolean): string {
   if (percents) return percentText(100 * coeff, 2, false);
   return shortText(Math.round(coeff * 1e4) / 1e4);
@@ -41,7 +39,7 @@ export function fibLevelText(
   });
 }
 
-/** Label of a horizontal level from `left` to `right` at `y`. TV Left = the
+/** Label of a horizontal level from `left` to `right` at `y`. Left = the
  *  box ends 4px before the left end (with extend left: starts 4px after the
  *  pane's left edge), Right = starts 4px after the right end (extend right:
  *  ends 4px before the pane edge), Center = the middle of the drawn span. */
@@ -70,5 +68,5 @@ export function fibLevelLabel(o: {
     x = ((o.extendLeft ? 0 : o.left) + (o.extendRight ? o.paneW : o.right)) / 2;
     horz = "center";
   }
-  return tvTextLayout({ x, y: o.y, text: o.text, fs: o.fs, vert: o.vert, horz, offsetX: 4 });
+  return textLayout({ x, y: o.y, text: o.text, fs: o.fs, vert: o.vert, horz, offsetX: 4 });
 }

@@ -1,5 +1,5 @@
 // Drawing points on whole bars: a time between two bars is drawn on the bar that holds it (issue #74 of the
-// OpenTrader app, rules measured on the reference app).
+// OpenTrader app).
 import { describe, expect, it } from "vitest";
 import type { IChartApi, ISeriesApi, SeriesType, Time } from "lightweight-charts";
 import { makeCoords, type FutureAxis } from "../src/runtime/coords";

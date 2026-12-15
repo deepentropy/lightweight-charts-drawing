@@ -4,7 +4,7 @@
  * inline editors (text input, table cell editing, table edge hover) stay in
  * the host; the table scene takes the host's table UI state.
  */
-import { tvTextLayout } from "../kinds/tv-text";
+import { textLayout } from "../kinds/text-layout";
 import { HIT_TOLERANCE, type Pt } from "../_shared";
 import type { Coords } from "../coords";
 import type { Drawing, DrawingStyle } from "../types";
@@ -15,7 +15,7 @@ import { priceNoteLabel } from "../kinds/price-note";
 import { tableAnchors, tableLayout, TABLE_ACTIVE_COLOR, TABLE_ACTIVE_LINE, TABLE_BORDER, TABLE_EDGE_COLOR, TABLE_LINE_HEIGHT, TABLE_PAD, type TableUi } from "../kinds/table";
 import { drawingImage, imageAnchors, imageBox } from "../kinds/images";
 import type { Scene, SceneItem, Shadow } from "./types";
-import { tvTextItems } from "./text";
+import { textLayoutItems } from "./text";
 import { SQUARE_ANCHORS } from "./lines";
 
 /** Drop shadow of the note / pin boxes: rgba(0,0,0,0.4) blur 4 offset 2. */
@@ -26,13 +26,12 @@ const PLATE_SHADOW: Shadow = { dx: 0, dy: 1, blur: 4, color: "rgba(0,0,0,0.4)" }
 /** A colour at 50% (the faint placeholder text). */
 const faintColor = (c: string) => applyOpacity(parseColor(c).hex, 50);
 
-/** TV text (line-tool-text): the text box top-left at the point, padding
- *  fs / 6, optional background (its colour with the transparency), border
- *  (width max(fs / 12, 1), outside the box) and word wrap (a resize anchor at
- *  the right middle, index 1); an outline while hovered / selected (TV
- *  TextRenderer outlineBorder: 1.5px (2px on screen) ring outside the box and
- *  the border, tv-blue-500 when selected, at 40% when hovered); no anchor
- *  otherwise. Empty = "Add text" at 50%. */
+/** Text: the text box top-left at the point, padding fs / 6, optional
+ *  background (its colour with the transparency), border (width
+ *  max(fs / 12, 1), outside the box) and word wrap (a resize anchor at the
+ *  right middle, index 1); an outline while hovered / selected (1.5px (2px on
+ *  screen) ring outside the box and the border, blue #2962ff when selected,
+ *  at 40% when hovered); no anchor otherwise. Empty = "Add text" at 50%. */
 export function sceneTextTool(d: Drawing, p: Pt, selected: boolean, hovered: boolean, coords: Coords | null = null): Scene {
   const s = d.style;
   const l = textToolLayout(d, p, coords);
@@ -49,7 +48,7 @@ export function sceneTextTool(d: Drawing, p: Pt, selected: boolean, hovered: boo
   if (s.drawBorder) {
     out.push({ t: "rect", x: box.left - bw / 2, y: box.top - bw / 2, w: box.width + bw, h: box.height + bw, fill: "none", stroke: s.borderColor ?? "#707070", strokeWidth: bw, inert: true });
   }
-  out.push(tvTextItems(l, faint ? faintColor(s.color) : s.color, s.bold, s.italic));
+  out.push(textLayoutItems(l, faint ? faintColor(s.color) : s.color, s.bold, s.italic));
   if (outline) {
     const o = s.drawBorder ? bw : 0;
     out.push({
@@ -64,10 +63,10 @@ export function sceneTextTool(d: Drawing, p: Pt, selected: boolean, hovered: boo
   return out;
 }
 
-/** TV pin (line-tool-note): the 24 x 30 marker (markerColor) standing on the
- *  point; on hover / selection the text tooltip (kinds/text-tools.ts
- *  pinLayout): background with its transparency and a drop shadow
- *  rgba(0,0,0,0.4) blur 4 offset 2, optional 1px border, text 12px in. */
+/** Pin: the 24 x 30 marker (in the tool colour) standing on the point; on
+ *  hover / selection the text tooltip (kinds/text-tools.ts pinLayout):
+ *  background with its transparency and a drop shadow rgba(0,0,0,0.4) blur 4
+ *  offset 2, optional 1px border, text 12px in. */
 export function scenePin(d: Drawing, p: Pt, active: boolean, w: number, coords: Coords | null = null): Scene {
   const s = d.style;
   const out: Scene = [{ t: "path", d: PIN_MARKER_PATH, transform: `translate(${p.x - 12} ${p.y - 30})`, fill: s.color, fillRule: "evenodd" }];
@@ -90,10 +89,10 @@ export function scenePin(d: Drawing, p: Pt, active: boolean, w: number, coords: 
   return out;
 }
 
-/** Note (TV LineToolTextNote): 2 points — a 1px leader line P0→P1 in the
- *  line colour (#DBDBDB), a dot at P0 (radius 2, 1px #1f1f1f ring) and the
- *  text box at P1 (kinds/text-tools noteLayout): 14px #DBDBDB text on
- *  #2E2E2E, radius 4, shadow rgba(0,0,0,0.4) blur 4 offset 2. */
+/** Note: 2 points — a 1px leader line P0→P1 in the line colour (#DBDBDB), a
+ *  dot at P0 (radius 2, 1px #1f1f1f ring) and the text box at P1
+ *  (kinds/text-tools noteLayout): 14px #DBDBDB text on #2E2E2E, radius 4,
+ *  shadow rgba(0,0,0,0.4) blur 4 offset 2. */
 export function sceneTextNote(d: Drawing, pts: Pt[], selected: boolean, s: DrawingStyle, coords: Coords | null = null): Scene {
   const [a, b] = pts;
   if (!b) return [];
@@ -124,7 +123,7 @@ export function sceneTextNote(d: Drawing, pts: Pt[], selected: boolean, s: Drawi
   return out;
 }
 
-/** TV comment: the text box above-right of the point (padding round(fs /
+/** Comment: the text box above-right of the point (padding round(fs /
  *  1.3) x 12) drawn as a balloon: radius min(width, fs + 2 padV) / 2 with a
  *  2px corner at the point, background with its transparency, border 2px;
  *  white 16px text (factory); anchor at the point. */
@@ -139,13 +138,13 @@ export function sceneComment(d: Drawing, pts: Pt[], selected: boolean, s: Drawin
       t: "path", d: roundRectPath(b.left, b.top, b.width, b.height, [r, r, r, 2]),
       fill: applyOpacity(parseColor(s.backgroundColor ?? s.color).hex, 100 - (s.transparency ?? 0)), stroke: s.borderColor ?? s.color, strokeWidth: 2,
     },
-    tvTextItems(l, faint ? faintColor(textColor) : textColor),
+    textLayoutItems(l, faint ? faintColor(textColor) : textColor),
   ];
   if (selected) out.push({ t: "anchors", pts });
   return out;
 }
 
-/** TV signpost (kinds/signpost.ts): the pole (cold-gray-500, 1px) from the
+/** Signpost (kinds/signpost.ts): the pole (grey #808080, 1px) from the
  *  bar's high / low to the label, the label box (padding 6 x 8, radius 4,
  *  #0F0F0F with a #2E2E2E border, #DBDBDB 12px text, wrap 134) at the
  *  position percent, and with "Emoji pin" the 35px plate (plate colour,
@@ -165,27 +164,27 @@ export function sceneSignpost(d: Drawing, p: Pt, coords: Coords | null, paneH: n
   const box = v.l.box;
   out.push(
     { t: "rect", x: box.left, y: box.top, w: box.width, h: box.height, rx: 4, fill: SIGNPOST_COLORS.labelBg, stroke: SIGNPOST_COLORS.labelBorder, strokeWidth: 1 },
-    tvTextItems(v.l, toolText(d).faint ? faintColor(SIGNPOST_COLORS.labelText) : SIGNPOST_COLORS.labelText, d.style.bold, d.style.italic),
+    textLayoutItems(v.l, toolText(d).faint ? faintColor(SIGNPOST_COLORS.labelText) : SIGNPOST_COLORS.labelText, d.style.bold, d.style.italic),
   );
   if (active) out.push({ t: "anchors", pts: [v.anchor], squares: SQUARE_ANCHORS.single });
   return out;
 }
 
-/** Price note (TV): a 2-point line; p0 carries a price bubble (the formatted
+/** Price note: a 2-point line; p0 carries a price bubble (the formatted
  *  price) + anchor dot; the user text rides along the line. */
 export function scenePriceNote(d: Drawing, pts: Pt[], selected: boolean, s: DrawingStyle, coords: Coords | null): Scene {
   const [a, b] = pts;
-  // TV price note renderer: 1px solid line in the line colour, a 2px dot at
+  // Price note: 1px solid line in the line colour, a 2px dot at
   // P0 with a 1px ring in the pane colour (#0F0F0F dark), the P0 price label
   // at P1 (kinds/price-note.ts). Draw order: custom text, dot, line, label,
   // ring.
   const pip = coords?.pipSize() ?? 0.01;
   const digits = Math.max(0, Math.min(8, Math.round(-Math.log10(pip))));
   const priceLabel = priceNoteLabel(d, pts, digits, coords);
-  // TV price note text (line-tool-price-note `_customLabelRenderer`): the
-  // TV text box at the left end / right end / middle of the line, turned to
-  // the line angle, no placeholder on the chart; factory tv-blue-500, 14px,
-  // centre / bottom (box above the line). Middle cuts the line.
+  // Price note text: the text box at the left end / right end / middle of
+  // the line, turned to the line angle, no placeholder on the chart; factory
+  // blue #2962ff, 14px, centre / bottom (box above the line). Middle cuts
+  // the line.
   const label = (() => {
     if (!d.text) return null;
     const l = a.x < b.x ? a : b;
@@ -193,12 +192,12 @@ export function scenePriceNote(d: Drawing, pts: Pt[], selected: boolean, s: Draw
     const horz = s.horzLabelsAlign ?? "center";
     const u = horz === "left" ? l : horz === "right" ? r : { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
     const ang = Math.atan((r.y - l.y) / (r.x - l.x));
-    return tvTextLayout({ x: u.x, y: u.y, text: d.text, fs: s.fontSize ?? 14, bold: s.bold, italic: s.italic, vert: s.vertLabelsAlign ?? "bottom", horz, angle: Number.isNaN(ang) ? 0 : ang });
+    return textLayout({ x: u.x, y: u.y, text: d.text, fs: s.fontSize ?? 14, bold: s.bold, italic: s.italic, vert: s.vertLabelsAlign ?? "bottom", horz, angle: Number.isNaN(ang) ? 0 : ang });
   })();
   const cutPoly = label && (s.vertLabelsAlign ?? "bottom") === "middle" ? label.poly : null;
   const cut = cutPoly && cutPoly.length ? "text" : undefined;
   const out: Scene = [{ t: "hit", a, b, width: 12 }];
-  if (label) out.push(tvTextItems(label, s.textColor ?? "#2962ff", s.bold, s.italic));
+  if (label) out.push(textLayoutItems(label, s.textColor ?? "#2962ff", s.bold, s.italic));
   out.push({ t: "circle", cx: a.x, cy: a.y, r: 2, fill: s.color });
   if (cut) out.push({ t: "clip", name: cut, polys: [cutPoly!] });
   out.push({ t: "line", a, b, stroke: s.color, strokeWidth: 1, cap: "round", clip: cut });
@@ -206,7 +205,7 @@ export function scenePriceNote(d: Drawing, pts: Pt[], selected: boolean, s: Draw
     const box = priceLabel.box;
     out.push(
       { t: "rect", x: box.left, y: box.top, w: box.width, h: box.height, rx: 4, fill: s.priceLabelBackgroundColor ?? "#2962ff", stroke: s.priceLabelBorderColor ?? "#2962ff", strokeWidth: 1 },
-      tvTextItems(priceLabel, s.priceLabelTextColor ?? "#ffffff", s.priceLabelBold, s.priceLabelItalic),
+      textLayoutItems(priceLabel, s.priceLabelTextColor ?? "#ffffff", s.priceLabelBold, s.priceLabelItalic),
     );
   }
   out.push({ t: "circle", cx: a.x, cy: a.y, r: 2.5, fill: "none", stroke: "#0f0f0f", strokeWidth: 1, inert: true });
@@ -214,7 +213,7 @@ export function scenePriceNote(d: Drawing, pts: Pt[], selected: boolean, s: Draw
   return out;
 }
 
-/** TV callout: box centred at p1 with the pointer to p0 in its outline
+/** Callout: box centred at p1 with the pointer to p0 in its outline
  *  (kinds/text-tools.ts calloutPath), border = line width, background with
  *  its transparency, text 10px in; anchors at p0 (and the wrap handle at the
  *  right middle when wrapping). */
@@ -237,12 +236,11 @@ export function sceneCallout(d: Drawing, pts: Pt[], selected: boolean, s: Drawin
   return out;
 }
 
-/** TV table (module 995743, renderer `de` + pane view `ue`): background,
- *  1px grid at every cell edge, cell texts (TextRenderer padding 8, offset 1,
- *  line height 1.3, top aligned; left / centre / right in the cell), the
- *  active cell's 2px tv-blue inner border, the hovered resize edge (7px
- *  tv-blue at 20%) and the 4 corner anchors. The cell being edited shows the
- *  editor instead of its text. `ui` = the host's table UI state when this
+/** Table: background, 1px grid at every cell edge, cell texts (padding 8,
+ *  offset 1, line height 1.3, top aligned; left / centre / right in the
+ *  cell), the active cell's 2px blue inner border, the hovered resize edge
+ *  (7px blue at 20%) and the 4 corner anchors. The cell being edited shows
+ *  the editor instead of its text. `ui` = the host's table UI state when this
  *  table is selected, else null. */
 export function sceneTable(d: Drawing, p: Pt, active: boolean, ui: TableUi | null): Scene {
   const L = tableLayout(d, p);
@@ -299,9 +297,9 @@ export function sceneTable(d: Drawing, p: Pt, active: boolean, ui: TableUi | nul
   return out;
 }
 
-/** TV image (line-tool-image): the picture at its css size centred on the
- *  point, drawn at (100 − transparency)% opacity, with 4 corner anchors
- *  inset 1px. Nothing until the file is loaded. */
+/** Image: the picture at its css size centred on the point, drawn at
+ *  (100 − transparency)% opacity, with 4 corner anchors inset 1px. Nothing
+ *  until the file is loaded. */
 export function sceneImage(d: Drawing, p: Pt, active: boolean): Scene {
   const b = imageBox(d, p);
   if (!b) return [];

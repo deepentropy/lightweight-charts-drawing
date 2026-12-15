@@ -1,8 +1,8 @@
 /**
  * lightweight-charts-drawing 0.2
  *
- * TradingView-style drawing tools for lightweight-charts v5, built on a shared
- * drawing core (src/core: tool model + TradingView factory defaults, hit tests,
+ * Drawing tools for lightweight-charts v5, built on a shared
+ * drawing core (src/core: tool model + factory defaults, hit tests,
  * placement / drag rules, renderer-neutral scenes) and a canvas runtime
  * (src/runtime: DrawingManager).
  *

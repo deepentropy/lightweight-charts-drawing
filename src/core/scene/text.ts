@@ -1,12 +1,12 @@
 /*
  * Text helpers shared by the scene builders (moved from OpenTrader
- * DrawingsOverlay, port phase 2): text measuring in the chart font, TV
- * number / time formatters, TV text-box labels and the channel / trend line
- * label (geometry + scene items).
+ * DrawingsOverlay, port phase 2): text measuring in the chart font, number /
+ * time formatters, text-box labels and the channel / trend line label
+ * (geometry + scene items).
  */
 import type { Pt } from "../_shared";
 import type { DrawingStyle } from "../types";
-import { measureTextStyled, type tvTextLayout } from "../kinds/tv-text";
+import { measureTextStyled, type textLayout } from "../kinds/text-layout";
 import type { SceneItem } from "./types";
 import { getNumberFormat, groupedText, signedText, volumeText } from "../numbers";
 
@@ -40,14 +40,14 @@ export function measureTextFont(text: string, fontSize: number, fontFamily: stri
   return c.measureText(text).width;
 }
 
-/** Signed number with TV's minus sign (U+2212); the host number format when
+/** Signed number with the minus sign (U+2212); the host number format when
  *  one is set (numbers.ts). */
 export function signedFixed(v: number, digits: number): string {
   return signedText(v, digits);
 }
 
-/** TV TimeSpanFormatter: "1d 21h 30m", zero parts omitted. */
-export function tvTimeSpan(seconds: number): string {
+/** Time span: "1d 21h 30m", zero parts omitted. */
+export function timeSpanText(seconds: number): string {
   const neg = seconds < 0;
   let t = Math.abs(Math.round(seconds));
   const dd = Math.floor(t / 86400);
@@ -63,23 +63,22 @@ export function tvTimeSpan(seconds: number): string {
   return neg ? `-${out}` : out;
 }
 
-/** TV volume formatter: up to 2 decimals, unit after a narrow no-break
- *  space (U+202F): "519.06 K", "1.5 M", "2 B"; the host's when set. */
-export function tvVolume(v: number): string {
+/** Volume formatter: up to 2 decimals, unit after a narrow no-break space
+ *  (U+202F): "519.06 K", "1.5 M", "2 B"; the host's when set. */
+export function shortVolume(v: number): string {
   return volumeText(v);
 }
 
-/** TV needTextExclusionPath: the line runs through the text only when the
- *  text has an odd number of lines and the middle one is not blank. */
+/** The line runs through the text only when the text has an odd number of
+ *  lines and the middle one is not blank. */
 export function textCrossesLine(lines: string[]): boolean {
   return lines.length % 2 === 1 && lines[Math.floor(lines.length / 2)].trim() !== "";
 }
 
-/** Label text box polygon (TV TextRenderer `_getBox` + `getPolygonPoints`):
- *  widest line + 2·padH wide, lines·lineH + 2·padV high, placed at `u` by the
- *  alignment (Bottom = box above u, Top = below, Middle = centred; Left = box
- *  starts at u, Right = ends at u, Center = centred), rotated by `angle`
- *  (degrees) around u. */
+/** Label text box polygon: widest line + 2·padH wide, lines·lineH + 2·padV
+ *  high, placed at `u` by the alignment (Bottom = box above u, Top = below,
+ *  Middle = centred; Left = box starts at u, Right = ends at u, Center =
+ *  centred), rotated by `angle` (degrees) around u. */
 export function labelBoxPolygon(
   u: Pt, angle: number, lines: string[], fs: number, lineH: number, padV: number, padH: number,
   vert: string, horz: string, bold: boolean, italic: boolean,
@@ -94,9 +93,9 @@ export function labelBoxPolygon(
   return [rot(left, top), rot(left + bw, top), rot(left + bw, top + bh), rot(left, top + bh)];
 }
 
-/** TV TextRenderer text box as scene items (a rotated group of lines,
- *  centre baseline). */
-export function tvTextItems(layout: ReturnType<typeof tvTextLayout>, color: string, bold?: boolean, italic?: boolean): SceneItem {
+/** A text box layout as scene items (a rotated group of lines, centre
+ *  baseline). */
+export function textLayoutItems(layout: ReturnType<typeof textLayout>, color: string, bold?: boolean, italic?: boolean): SceneItem {
   return {
     t: "group",
     transform: layout.rotate,
@@ -117,7 +116,7 @@ export function tvTextItems(layout: ReturnType<typeof tvTextLayout>, color: stri
   };
 }
 
-/** Channel / trend line label geometry (TV line tools with a text on the
+/** Channel / trend line label geometry (line tools with a text on the
  *  line: parallel channel, trend line family): which edge carries it by the
  *  vertical alignment, where along it by the horizontal alignment, rotated
  *  with the edge. */
@@ -176,7 +175,7 @@ export function channelLabelItems(e: Pt, t: Pt, i: Pt, n: Pt, s: DrawingStyle, p
 }
 
 /** Channel / trend line label box to cut out of the lines: Middle alignment
- *  only; `always` = cut without the odd-line test (TV parallel channel). */
+ *  only; `always` = cut without the odd-line test (parallel channel). */
 export function channelLabelCutPoly(e: Pt, t: Pt, i: Pt, n: Pt, s: DrawingStyle, padH: number | undefined, always: boolean): Pt[] | null {
   const g = channelLabelGeom(e, t, i, n, s, padH);
   if (!g || g.vert !== "middle") return null;

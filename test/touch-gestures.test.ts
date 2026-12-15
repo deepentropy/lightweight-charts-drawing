@@ -1,4 +1,4 @@
-// Touch / pen gestures of TV mobile: a swipe that starts on an unselected drawing pans the chart, a tap selects it
+// Touch / pen gestures: a swipe that starts on an unselected drawing pans the chart, a tap selects it
 // (#35); later points and one-point tools are placed where the finger lifts, a second finger cancels the unfinished
 // drawing (#37). The mouse keeps its press behaviour.
 import { afterEach, describe, expect, it, vi } from "vitest";

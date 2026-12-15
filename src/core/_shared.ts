@@ -8,7 +8,7 @@ import type { DrawingStyle } from "./types";
 
 export type Pt = { x: number; y: number };
 
-/** Anchor radius in px — TV `RegularAnchorRadius` (lt-pane-views). */
+/** Anchor radius in px. */
 export const HANDLE_RADIUS = 6;
 /** Slop added to every hit-test so thin strokes are still grabbable (mouse). */
 export const HIT_TOLERANCE = 6;
@@ -52,9 +52,9 @@ export type HitResult =
   | {
       hit: "body";
       cell?: [number, number];
-      /** Inside a filled area, off every stroke, handle and text (TV
-       *  MOVEPOINT_BACKGROUND): it ranks below the other hits of every
-       *  drawing (pickTopmostHit), so a fill never hides a line under it. */
+      /** Inside a filled area, off every stroke, handle and text: it ranks
+       *  below the other hits of every drawing (pickTopmostHit), so a fill
+       *  never hides a line under it. */
       background?: true;
     };
 
@@ -66,12 +66,12 @@ export function dashFor(style: DrawingStyle): string | undefined {
 }
 
 /** Stroke hit slop scaled with the drawing's line width, so a fat stroke is
- *  grabbable across its whole painted body (TV: tolerance + linewidth / 2). */
+ *  grabbable across its whole painted body (tolerance + linewidth / 2). */
 export function strokeTolerance(style: DrawingStyle | undefined): number {
   return Math.max(hitSlop, (style?.width ?? 1) / 2 + 2 + hitSlopExtra());
 }
 
-/** Resolve a shape's interior fill from the TV-faithful params
+/** Resolve a shape's interior fill from the fill params
  *  (`fillBackground` / `backgroundColor` / `transparency`), falling back to the
  *  legacy stroke-colour @ 0.08 so shapes with no fill params render as before.
  *  Returns SVG `fill` + `fillOpacity`. */

@@ -1,7 +1,6 @@
 /*
- * Gann box geometry (TV module 972364), shared by the scene and the hit
- * test: the box, the visible price levels (y) and time levels (x), and the
- * angle lines ("fans").
+ * Gann box geometry, shared by the scene and the hit test: the box, the
+ * visible price levels (y) and time levels (x), and the angle lines ("fans").
  */
 import type { Pt } from "../_shared";
 import type { Coords } from "../coords";
@@ -21,8 +20,9 @@ export type GannBoxGeom = {
   fanLines: [Pt, Pt][];
 };
 
-/** Price levels m + coeff·g, time levels at bar round(b + coeff·L) (linear
- *  when the bars are unknown); Reverse swaps the base point. */
+/** Price levels at base + coeff · span, time levels at bar round(base +
+ *  coeff · span) (linear when the bars are unknown); Reverse swaps the base
+ *  point. */
 export function gannBoxGeom(d: Drawing, pts: Pt[], coords: Coords | null): GannBoxGeom {
   const s = d.style;
   const [a, b] = pts;
@@ -40,7 +40,7 @@ export function gannBoxGeom(d: Drawing, pts: Pt[], coords: Coords | null): GannB
     const y = coords?.priceToY(base + c * span);
     return y ?? (rev ? b.y + c * (a.y - b.y) : a.y + c * (b.y - a.y));
   };
-  // Time levels (x), snapped to a bar index like TV; linear when unknown.
+  // Time levels (x), snapped to a bar index; linear when unknown.
   const i0 = coords?.timeToBarIndex(p0.time) ?? null;
   const i1 = coords?.timeToBarIndex(p1.time) ?? null;
   const xOf = (c: number): number => {
@@ -53,8 +53,8 @@ export function gannBoxGeom(d: Drawing, pts: Pt[], coords: Coords | null): GannB
     }
     return rev ? b.x + c * (a.x - b.x) : a.x + c * (b.x - a.x);
   };
-  // TV fans: level e's time point from hlevel e's coeff, its price point
-  // from vlevel e's coeff.
+  // Fans: level e's time point from the coeff of entry e of `levels`, its
+  // price point from the coeff of entry e of `vLevels`.
   const fanLines: [Pt, Pt][] = [];
   if (s.fans?.visible) {
     for (let e = 0; e < hAll.length; e++) {

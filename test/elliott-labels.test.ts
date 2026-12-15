@@ -1,5 +1,5 @@
 // #43: Elliott wave labels take the mouse in the square of their circle and grab their point;
-// a hidden wave line takes none (measured on the reference app).
+// a hidden wave line takes none.
 import { describe, expect, it } from "vitest";
 import { defaultStyleFor, hitTestKind, sceneOf, type Drawing, type DrawingStyle, type Pt } from "../src";
 

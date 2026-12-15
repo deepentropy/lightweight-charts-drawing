@@ -1,24 +1,23 @@
 /*
- * Bars pattern geometry (TV line-tool-bars-pattern pane view, module
- * 432434), shared by the renderer and the hit test. The frozen bars
- * (`d.pattern`) are spread evenly between the two points (spacing
+ * Bars pattern geometry, shared by the renderer and the hit test. The frozen
+ * bars (`d.pattern`) are spread evenly between the two points (spacing
  * |x0 − x1| / (n − 1)); prices map through c(p) = priceToY(p) · scale,
  * scale = the points' pixel height / the pattern's first-to-last pixel
  * height, shifted so the first pattern price sits on the left point.
  * Mirrored inverts the prices around the pattern's middle, flipped reverses
- * the order; each toggle swaps the two points' prices (TV
- * `_switchPointsPrice`), so the effective prices swap when exactly one is on.
+ * the order; each toggle swaps the two points' prices, so the effective
+ * prices swap when exactly one is on.
  */
 import type { Coords } from "../coords";
 import type { Drawing } from "../types";
 import type { Pt } from "../_shared";
 
-/** TV modes: HL bars, OC bars and the five line sources. */
+/** Modes: HL bars, OC bars and the five line sources. */
 export const BAR_PATTERN_MODES = ["bars", "oc", "line", "line-open", "line-high", "line-low", "line-hl2"] as const;
 export type BarPatternMode = (typeof BAR_PATTERN_MODES)[number];
 type Bar = [number, number, number, number];
 
-/** Rendered prices of one pattern bar [o, h, l, c] by mode (TV table `b`). */
+/** Rendered prices of one pattern bar [o, h, l, c] by mode. */
 function patternBarPrices(bar: Bar, mode: BarPatternMode): number[] {
   const [o, h, l, c] = bar;
   switch (mode) {
@@ -32,8 +31,7 @@ function patternBarPrices(bar: Bar, mode: BarPatternMode): number[] {
   }
 }
 
-/** TV firstPatternPrice / lastPatternPrice (tables `_e` / `Pe`, swapped when
- *  flipped). */
+/** First / last pattern price of a bar by mode (swapped when flipped). */
 function patternEdgePrice(bar: Bar, mode: BarPatternMode, first: boolean, flipped: boolean): number {
   const [o, h, l, c] = bar;
   if (mode === "line-hl2") return (h + l) / 2;

@@ -35,7 +35,7 @@ export function parseDrawings(parsed: unknown): Drawing[] {
   return valid;
 }
 
-/** Point-count migration (10/07/2026): several kinds moved to TV's point
+/** Point-count migration (10/07/2026): several kinds moved to new point
  *  models. Old saved drawings are padded/synthesized best-effort so they keep
  *  rendering; a drag then normalises them.
  *   - fib-wedge / pitchfan: 2 → 3 (mirror the second edge across p0's price)
@@ -50,12 +50,12 @@ export function migrateDrawing(d: Drawing): Drawing {
   const dup = (p: { time: unknown; price: number }) => ({ ...p });
   switch (d.kind) {
     case "polyline":
-      // 24/09/2026: TV fills a polyline only once it is closed (`filled`).
+      // 24/09/2026: a polyline is filled only once it is closed.
       // Polylines saved before the flag were always drawn closed + filled:
       // keep that look. New ones store `closed` explicitly.
       return d.closed === undefined ? ({ ...d, closed: true } as Drawing) : d;
     case "fib-speed-resistance-fan": {
-      // 24/09/2026: TV's 0 and 1 levels are real levels (grey); fans saved
+      // 24/09/2026: the 0 and 1 levels are real levels (grey); fans saved
       // before drew them implicitly, so add them when missing.
       const lv = d.style.levels;
       if (!lv) return d;
@@ -69,9 +69,9 @@ export function migrateDrawing(d: Drawing): Drawing {
       return { ...d, style: { ...d.style, levels } } as Drawing;
     }
     case "parallel-channel": {
-      // 24/09/2026: TV's 7-level ladder. Channels saved before it keep their
-      // look (TV v1 -> v2 rule): levels 0 and 1 = the line colour / width /
-      // style, level 0.5 = the dashed middle line when it was on.
+      // 24/09/2026: the 7-level ladder. Channels saved before it keep their
+      // look: levels 0 and 1 = the line colour / width / style, level 0.5 =
+      // the dashed middle line when it was on.
       if (d.style.levels) return d;
       const st = d.style;
       const { middleLine, ...rest } = st;
@@ -122,11 +122,11 @@ export function migrateDrawing(d: Drawing): Drawing {
       if (n === 3) return { ...d, points: [dup(pts[0]), ...pts] } as Drawing;
       return d;
     case "note":
-      // 24/09/2026: the 1-point map pin is TV's Pin; "note" is now TV's
+      // 24/09/2026: the 1-point map pin is the Pin; "note" is now the
       // 2-point text note. Old 1-point notes become pins (same look).
       return n === 1 ? ({ ...d, kind: "pin", points: [pts[0]] } as unknown as Drawing) : d;
     case "anchored-volume-profile":
-      // 24/09/2026: TV places it with 1 click (anchor → last bar); older
+      // 24/09/2026: it is placed with 1 click (anchor → last bar); older
       // 2-point entries keep their first point as the anchor.
       return n > 1 ? ({ ...d, points: [pts[0]] } as Drawing) : d;
     case "anchored-vwap":
@@ -140,7 +140,7 @@ export function migrateDrawing(d: Drawing): Drawing {
     // Point-MEANING migrations (11/07/2026), marked with fmt: 2 since the
     // count doesn't change and would re-migrate on every load otherwise.
     case "circle":
-      // bbox corners → TV's center + radius point: center = corner midpoint,
+      // bbox corners → center + radius point: center = corner midpoint,
       // the old second corner stays as the radius point (the new circle
       // circumscribes the old ellipse's box).
       if (d.fmt !== 2 && n === 2) {
@@ -152,7 +152,7 @@ export function migrateDrawing(d: Drawing): Drawing {
       }
       return d;
     case "arc":
-      // [start, bezier control, end] → TV's [chord start, chord end, bulge];
+      // [start, bezier control, end] → [chord start, chord end, bulge];
       // the old control point becomes the bulge, which keeps roughly the same
       // visual bow.
       if (d.fmt !== 2 && n === 3) {

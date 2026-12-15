@@ -1,6 +1,6 @@
 /*
  * Volume-by-price engine (volume profile drawings and the OpenTrader profile
- * studies), the reference rules measured on its own outputs (OpenTrader #48):
+ * studies). Rules:
  *
  * - Prices in ticks: each bar's high / low rounded half-up to the tick (open
  *   and close are not rounded, they only give the direction).

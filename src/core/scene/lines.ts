@@ -2,33 +2,31 @@
  * Line tools as scenes (moved from OpenTrader DrawingsOverlay, port phase 2):
  * horizontal / vertical / cross line, trend line, ray, extended line,
  * horizontal ray, info line, trend angle, arrow (a trend line with a right
- * end arrow). TradingView geometry: labels (TextRenderer), label cut-outs,
- * line end arrows, middle point, stats box.
+ * end arrow). Geometry: labels, label cut-outs, line end arrows, middle
+ * point, stats box.
  */
 import { dashFor, timeToSec, type Pt } from "../_shared";
 import type { Coords } from "../coords";
 import { labelOrDefault, labelPart, type DrawingLabel } from "../labels";
 import { percentText, shortText } from "../numbers";
 import type { Drawing, DrawingStyle } from "../types";
-import { tvTextLayout } from "../kinds/tv-text";
+import { textLayout } from "../kinds/text-layout";
 import type { Scene, SceneItem } from "./types";
-import { channelLabelCutPoly, channelLabelItems, measureText, signedFixed, textCrossesLine, tvTextItems, tvTimeSpan } from "./text";
+import { channelLabelCutPoly, channelLabelItems, measureText, signedFixed, textCrossesLine, textLayoutItems, timeSpanText } from "./text";
 
-/** Square (one-axis) anchor indices per tool, from TV's line-tool bundles
- *  (`lineSourcePaneViewPointToLineAnchorPoint(…, square = true)`). */
+/** Square (one-axis) anchor indices per tool. */
 export const SQUARE_ANCHORS = {
-  rectangle: [4, 5, 6, 7], // edge midpoints (line-tool-rectangle)
-  disjointChannel: [2], // offset-edge end at p1.x (line-tool-disjoint-channel)
-  parallelChannel: [4, 5], // the two middle anchors (line-tool-parallel-channel)
-  position: [1, 2, 3], // close point, stop, target (line-tool-risk-reward)
+  rectangle: [4, 5, 6, 7], // edge midpoints
+  disjointChannel: [2], // offset-edge end at p1.x
+  parallelChannel: [4, 5], // the two middle anchors
+  position: [1, 2, 3], // close point, stop, target
   single: [0], // horizontal line, vertical line, signpost pole
 } as const;
 
-/** TV trend angle arc radius. */
+/** Trend angle arc radius. */
 export const TREND_ANGLE_ARC_R = 50;
 
-/** TV stats icons (18 x 18, fill; modules 174588 price range, 567075 bars
- *  range, 521722 angle). */
+/** Stats icons (18 x 18, fill): price range, bars range, angle. */
 export const STAT_ICONS: Record<"price" | "bars" | "angle", string> = {
   price: "M3 2h11v1H3V2Zm5.5 1.8.35.35 2 2 .36.35-.71.7-.35-.35L9 5.71v6.58l1.15-1.14.35-.36.7.71-.35.35-2 2-.35.36-.35-.36-2-2-.36-.35.71-.7.35.35L8 12.29V5.71L6.85 6.85l-.35.36-.7-.71.35-.35 2-2 .35-.36ZM3.5 16H3v-1h11v1H3.5Z",
   bars: "M2 3v2H1v9h1v2h1v-2h1V5H3V3H2Zm6.2 4.5-.35.35L6.71 9h4.58l-1.14-1.15-.36-.35.71-.7.35.35 2 2 .36.35-.36.35-2 2-.35.36-.7-.71.35-.35L11.29 10H6.71l1.14 1.15.36.35-.71.7-.35-.35-2-2-.36-.35.36-.35 2-2 .35-.36.7.71ZM3 6H2v7h1V6Zm12-2.5V3h1v2h1v9h-1v2h-1v-2h-1V5h1V3.5ZM15 6h1v7h-1V6Z",
@@ -37,9 +35,9 @@ export const STAT_ICONS: Record<"price" | "bars" | "angle", string> = {
 
 export type StatRow = { icon: "price" | "bars" | "angle"; text: string };
 
-/** TV stats rows of a two-point line tool (price / percent / pips, bars /
+/** Stats rows of a two-point line tool (price / percent / pips, bars /
  *  date-time / distance, angle), by the style flags. */
-export function tvStatRows(d: Drawing, a: Pt, b: Pt, s: DrawingStyle, coords: Coords | null, withExtras: boolean): StatRow[] {
+export function lineStatRows(d: Drawing, a: Pt, b: Pt, s: DrawingStyle, coords: Coords | null, withExtras: boolean): StatRow[] {
   const p0 = d.points[0];
   const p1 = d.points[1];
   if (!p0 || !p1) return [];
@@ -84,7 +82,7 @@ export function tvStatRows(d: Drawing, a: Pt, b: Pt, s: DrawingStyle, coords: Co
       const bSec = timeToSec(p1.time);
       const seconds = aSec != null && bSec != null ? bSec - aSec : null;
       if (seconds != null) {
-        const span = tvTimeSpan(seconds);
+        const span = timeSpanText(seconds);
         if (span || coords?.formatLabel) {
           bits.push({ kind: "span", part: labelPart(coords, { id: "time-span", text: span, seconds }) });
         }
@@ -135,23 +133,22 @@ export function segmentHitsRect(a: Pt, b: Pt, x: number, y: number, rw: number, 
   };
   return clip(-dx, a.x - x) && clip(dx, x + rw - a.x) && clip(-dy, a.y - y) && clip(dy, y + rh - a.y) && t0 <= t1;
 }
-/** TV Auto visibility: the line (or the single point) touches the pane. */
+/** Auto visibility: the line (or the single point) touches the pane. */
 export function segmentTouchesBox(a: Pt, b: Pt, w: number, h: number): boolean {
   if (a.x === b.x && a.y === b.y) return a.x >= 0 && a.x <= w && a.y >= 0 && a.y <= h;
   return segmentHitsRect(a, b, 0, 0, w, h);
 }
 
-/** TV stats box (module 815999 renderer + `_targetRect`): shown while the
- *  drawing is hovered or selected, or always with "Always show stats".
- *  Anchor point by TV statsPosition (0 = p0, 1 = middle, 2 = p1); box at
- *  anchor.x + 12, 12px above the anchor when the line runs up-left or
- *  down-right on screen, else 12px below. Box: font 12, padding 12, 18px
- *  icons + 12px gap, row height 18 + spacing 8, radius 4, background
+/** Stats box: shown while the drawing is hovered or selected, or always with
+ *  "Always show stats". Anchor point by `statsPosition` (0 = p0, 1 = middle,
+ *  2 = p1); box at anchor.x + 12, 12px above the anchor when the line runs
+ *  up-left or down-right on screen, else 12px below. Box: font 12, padding
+ *  12, 18px icons + 12px gap, row height 18 + spacing 8, radius 4, background
  *  #464646e6, text #FFFFFF, icons #F9F9F9 (dark theme). */
 export function statsBoxItems(a: Pt, b: Pt, rows: StatRow[], position: 0 | 1 | 2 | 3, visible: boolean, w: number, h: number): SceneItem[] {
   if (!visible || rows.length === 0) return [];
   const auto = position === 3;
-  // TV Auto: no stats while the line is entirely outside the pane.
+  // Auto: no stats while the line is entirely outside the pane.
   if (auto && !segmentTouchesBox(a, b, w, h)) return [];
   const fs = 12;
   const rowH = 18;
@@ -168,8 +165,8 @@ export function statsBoxItems(a: Pt, b: Pt, rows: StatRow[], position: 0 | 1 | 2
   let x = anchor.x + 12;
   let y = upLeftOrDownRight ? anchor.y - 12 - bh : anchor.y + 12;
   if (auto && (a.x !== b.x || a.y !== b.y)) {
-    // TV _targetRect (Auto): keep the box in the pane; when it covers the
-    // line, flip it to the other side and put it left of the middle point.
+    // Auto: keep the box in the pane; when it covers the line, flip it to
+    // the other side and put it left of the middle point.
     if (x < 0) x = 0;
     else if (x + bw > w) x = w - bw;
     if (y < 0) y = 0;
@@ -190,8 +187,8 @@ export function statsBoxItems(a: Pt, b: Pt, rows: StatRow[], position: 0 | 1 | 2
   return [{ t: "group", inert: true, items }];
 }
 
-/** TV line end arrow (module 438984 `f` + 937169 getArrowPoints): two
- *  strokes from the tip, 5 x line width back and 5 x line width aside. */
+/** Line end arrow: two strokes from the tip, 5 x line width back and 5 x
+ *  line width aside. */
 export function rangeArrowPath(from: Pt, tip: Pt, lw: number): string {
   const len = Math.hypot(tip.x - from.x, tip.y - from.y) || 1;
   const ux = (tip.x - from.x) / len;
@@ -219,13 +216,12 @@ export function endArrowItems(from: Pt, tip: Pt, s: DrawingStyle): SceneItem[] {
   }];
 }
 
-/** TV trend line label style: factory centre / bottom, 14px. */
+/** Trend line label style: factory centre / bottom, 14px. */
 export function trendLabelStyle(s: DrawingStyle): DrawingStyle {
   return { ...s, horzLabelsAlign: s.horzLabelsAlign ?? "center", vertLabelsAlign: s.vertLabelsAlign ?? "bottom" };
 }
 
-/** Trend line family label cut-out polygon (TV line-tool-trend-line
- *  `_needLabelExclusionPath`). */
+/** Trend line family label cut-out polygon. */
 export function trendLabelCutPoly(a: Pt, b: Pt, s: DrawingStyle): Pt[] | null {
   return channelLabelCutPoly(a, b, a, b, trendLabelStyle(s), (s.fontSize ?? 14) / 3, false);
 }
@@ -240,8 +236,8 @@ function cutOf(name: string, poly: Pt[] | null): { items: SceneItem[]; clip: str
  *  geometry from the anchors a, b, not the extended ends). */
 export function lineDecorationItems(d: Drawing, a: Pt, b: Pt, s: DrawingStyle, w: number, h: number, coords: Coords | null, active: boolean, clip?: string): SceneItem[] {
   if (!d.points[0] || !d.points[1]) return [];
-  const statRows = tvStatRows(d, a, b, s, coords, true);
-  // TV factory statsPosition: info line 1 (middle), trend line / ray /
+  const statRows = lineStatRows(d, a, b, s, coords, true);
+  // Factory `statsPosition`: info line 1 (middle), trend line / ray /
   // extended line 2 (p1).
   const statsPos = s.statsPosition ?? (d.kind === "info-line" ? 1 : 2);
   const showBadge = active || !!s.showStats;
@@ -250,21 +246,21 @@ export function lineDecorationItems(d: Drawing, a: Pt, b: Pt, s: DrawingStyle, w
     clip,
     items: [...(s.leftEnd === 1 ? endArrowItems(b, a, s) : []), ...(s.rightEnd === 1 ? endArrowItems(a, b, s) : [])],
   }];
-  // TV: the middle point is an anchor-style marker, shown only while the
-  // line is hovered / selected.
+  // The middle point is an anchor-style marker, shown only while the line
+  // is hovered / selected.
   if (s.showMiddlePoint && active) items.push({ t: "anchors", pts: [{ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }] });
   items.push(...channelLabelItems(a, b, a, b, trendLabelStyle(s), (s.fontSize ?? 14) / 3));
   items.push(...statsBoxItems(a, b, statRows, statsPos, showBadge, w, h));
   return items;
 }
 
-/** TV horizontal line label (line-tool-horizontal-line): at x 3 (Left), the
- *  pane width with a 3px offset (Right) or the pane centre; factory 12px,
- *  centre / middle. Middle cuts the line when the text crosses it. */
+/** Horizontal line label: at x 3 (Left), the pane width with a 3px offset
+ *  (Right) or the pane centre; factory 12px, centre / middle. Middle cuts the
+ *  line when the text crosses it. */
 export function hLineTextLayout(y: number, pw: number, s: DrawingStyle) {
   if (!s.text) return null;
   const horz = s.horzLabelsAlign ?? "center";
-  return tvTextLayout({
+  return textLayout({
     x: horz === "left" ? 3 : horz === "right" ? pw : pw / 2,
     y,
     text: s.text,
@@ -277,23 +273,22 @@ export function hLineTextLayout(y: number, pw: number, s: DrawingStyle) {
   });
 }
 
-/** TV horizontal ray label (line-tool-horizontal-ray): Left at the ray start;
- *  Right at the pane edge with a 3px offset, or just past the start when the
- *  box would not fit; Center halfway to the pane edge. Factory 12px, centre /
- *  top. */
+/** Horizontal ray label: Left at the ray start; Right at the pane edge with a
+ *  3px offset, or just past the start when the box would not fit; Center
+ *  halfway to the pane edge. Factory 12px, centre / top. */
 export function hRayTextLayout(a: Pt, pw: number, s: DrawingStyle) {
   if (!s.text) return null;
   const horz = s.horzLabelsAlign ?? "center";
   const base = { y: a.y, text: s.text, fs: s.fontSize ?? 12, bold: s.bold, italic: s.italic, vert: s.vertLabelsAlign ?? "top", horz } as const;
   if (horz === "right") {
-    const bw = tvTextLayout({ ...base, x: 0 }).box.width;
-    return a.x + bw + 3 >= pw ? tvTextLayout({ ...base, x: a.x + bw + 3 }) : tvTextLayout({ ...base, x: pw, offsetX: 3 });
+    const bw = textLayout({ ...base, x: 0 }).box.width;
+    return a.x + bw + 3 >= pw ? textLayout({ ...base, x: a.x + bw + 3 }) : textLayout({ ...base, x: pw, offsetX: 3 });
   }
-  return tvTextLayout({ ...base, x: horz === "center" ? (a.x + pw) / 2 : a.x });
+  return textLayout({ ...base, x: horz === "center" ? (a.x + pw) / 2 : a.x });
 }
 
-/** Middle cut of a TV line label (`_needLabelExclusionPath`). */
-function lineLabelCutPoly(l: ReturnType<typeof tvTextLayout> | null, vert: string): Pt[] | null {
+/** Middle cut of a line label. */
+function lineLabelCutPoly(l: ReturnType<typeof textLayout> | null, vert: string): Pt[] | null {
   return l && vert === "middle" && textCrossesLine(l.lines) ? l.poly : null;
 }
 
@@ -308,52 +303,52 @@ export function sceneHorizontalLine(pts: Pt[], selected: boolean, w: number, s: 
     hit({ x: 0, y: a.y }, { x: w, y: a.y }),
     ...cut.items,
     { t: "line", a: { x: 0, y: a.y }, b: { x: w, y: a.y }, stroke: s.color, strokeWidth: s.width, dash: dashFor(s), clip: cut.clip },
-    ...(label ? [tvTextItems(label, s.textColor ?? s.color, s.bold, s.italic)] : []),
-    // TV line-tool-horizontal-line: the anchor sits at 90% of the pane width.
+    ...(label ? [textLayoutItems(label, s.textColor ?? s.color, s.bold, s.italic)] : []),
+    // Horizontal line: the anchor sits at 90% of the pane width.
     ...(selected ? [{ t: "anchors" as const, pts: [{ x: 0.9 * w, y: a.y }], squares: SQUARE_ANCHORS.single }] : []),
   ];
 }
 
 export function sceneVerticalLine(pts: Pt[], selected: boolean, h: number, s: DrawingStyle): Scene {
   const a = pts[0];
-  // TV line-tool-vertical-line, vertical orientation (factory): the text box
-  // is turned −90° (reads bottom to top) around a point on the line at the
-  // pane height (Top, as TV does), half height (Middle) or 0 (Bottom);
-  // box horizontal align Left / Center / Right for Top / Middle / Bottom,
-  // vertical align Bottom / Middle / Top for Left / Center / Right.
-  // Factory 14px, centre / middle; Middle cuts the line.
+  // Vertical line, vertical orientation (factory): the text box is turned
+  // −90° (reads bottom to top) around a point on the line at the pane height
+  // (Top), half height (Middle) or 0 (Bottom); box horizontal align Left /
+  // Center / Right for Top / Middle / Bottom, vertical align Bottom / Middle /
+  // Top for Left / Center / Right. Factory 14px, centre / middle; Middle cuts
+  // the line.
   const vert = s.vertLabelsAlign ?? "middle";
   const horz = s.horzLabelsAlign ?? "center";
   const horizontal = s.textOrientation === "horizontal";
   const y = vert === "top" ? h : vert === "middle" ? h / 2 : 0;
-  // Horizontal orientation (TV): the box is not turned, 5px from the line
+  // Horizontal orientation: the box is not turned, 5px from the line
   // (Left = box left of the line, Right = right of it), Top = above the
   // pane bottom, Bottom = below the pane top; the line is cut behind any
   // text.
   const label = !s.text
     ? null
     : horizontal
-      ? tvTextLayout({
+      ? textLayout({
           x: a.x, y, text: s.text, fs: s.fontSize ?? 14, bold: s.bold, italic: s.italic,
           horz: horz === "left" ? "right" : horz === "right" ? "left" : "center",
           vert: vert === "top" ? "bottom" : vert === "bottom" ? "top" : "middle",
           offsetX: 5,
         })
-      : tvTextLayout({
+      : textLayout({
           x: a.x, y, text: s.text, fs: s.fontSize ?? 14, bold: s.bold, italic: s.italic,
           horz: vert === "top" ? "left" : vert === "middle" ? "center" : "right",
           vert: horz === "left" ? "bottom" : horz === "right" ? "top" : "middle",
           angle: -Math.PI / 2,
         });
-  // TV `_needLabelExclusionPath`: horizontal = any text; vertical = the
-  // Vertical setting (not the turned box).
+  // Label cut: horizontal = any text; vertical = the Vertical setting (not
+  // the turned box).
   const cut = cutOf("cut", horizontal ? (label && s.text?.trim() ? label.poly : null) : lineLabelCutPoly(label, vert));
   return [
     hit({ x: a.x, y: 0 }, { x: a.x, y: h }),
     ...cut.items,
     { t: "line", a: { x: a.x, y: 0 }, b: { x: a.x, y: h }, stroke: s.color, strokeWidth: s.width, dash: dashFor(s), clip: cut.clip },
-    ...(label ? [tvTextItems(label, s.textColor ?? s.color, s.bold, s.italic)] : []),
-    // TV line-tool-vertical-line: the anchor sits at 90% of the pane height.
+    ...(label ? [textLayoutItems(label, s.textColor ?? s.color, s.bold, s.italic)] : []),
+    // Vertical line: the anchor sits at 90% of the pane height.
     ...(selected ? [{ t: "anchors" as const, pts: [{ x: a.x, y: 0.9 * h }], squares: SQUARE_ANCHORS.single }] : []),
   ];
 }
@@ -415,7 +410,7 @@ export function sceneHorizontalRay(pts: Pt[], selected: boolean, w: number, s: D
     hit(a, { x: w, y: a.y }),
     ...cut.items,
     { t: "line", a, b: { x: w, y: a.y }, stroke: s.color, strokeWidth: s.width, dash: dashFor(s), clip: cut.clip },
-    ...(label ? [tvTextItems(label, s.textColor ?? s.color, s.bold, s.italic)] : []),
+    ...(label ? [textLayoutItems(label, s.textColor ?? s.color, s.bold, s.italic)] : []),
     ...(selected ? [{ t: "anchors" as const, pts: [a] }] : []),
   ];
 }
@@ -424,9 +419,8 @@ export function sceneInfoLine(d: Drawing, pts: Pt[], selected: boolean, w: numbe
   if (d.kind !== "info-line") return [];
   const [a, b] = pts;
   const cut = cutOf("cut", trendLabelCutPoly(a, b, s));
-  // Info line = the trend line (TV LineToolInfoLine extends LineToolTrendLine)
-  // whose identity is the stats badge; extendLeft / extendRight continue the
-  // segment past the pane edges.
+  // Info line = the trend line whose identity is the stats badge;
+  // `extendLeft` / `extendRight` continue the segment past the pane edges.
   const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
   const big = (w + h) * 2;
   const ux = (b.x - a.x) / len;
@@ -446,7 +440,7 @@ export function sceneTrendAngle(d: Drawing, pts: Pt[], selected: boolean, w: num
   const [a, b] = pts;
   const dx = b.x - a.x, dy = b.y - a.y;
   // The readout uses the angle frozen in screen space at placement / last
-  // anchor drag (TV `angle` state); older drawings use the live angle.
+  // anchor drag (`angle`); older drawings use the live angle.
   const angleDeg = s.angle ?? (Math.atan2(-dy, dx) * 180) / Math.PI;
   const th = (angleDeg * Math.PI) / 180;
   const r = TREND_ANGLE_ARC_R;
@@ -454,7 +448,7 @@ export function sceneTrendAngle(d: Drawing, pts: Pt[], selected: boolean, w: num
   // Canvas arc(0, 0, r, 0, -th, th > 0): upward (sweep 0) for a positive angle.
   const arcPath = `M ${a.x} ${a.y} L ${a.x + r} ${a.y} A ${r} ${r} 0 ${Math.abs(th) > Math.PI ? 1 : 0} ${th > 0 ? 0 : 1} ${end.x} ${end.y}`;
   const fs = s.fontSize ?? 12;
-  // TV extendLeft / extendRight: the segment continues to the pane edges.
+  // `extendLeft` / `extendRight`: the segment continues to the pane edges.
   const len = Math.hypot(dx, dy) || 1;
   const big = (w + h) * 2;
   const e0 = s.extendLeft ? { x: a.x - (dx / len) * big, y: a.y - (dy / len) * big } : a;
@@ -468,9 +462,9 @@ export function sceneTrendAngle(d: Drawing, pts: Pt[], selected: boolean, w: num
       t: "text", x: a.x + r + 5 + fs / 3, y: a.y, text: `${shortText(Math.round(angleDeg * 100) / 100)}º`, size: fs,
       anchor: "start", baseline: "central", weight: s.bold ? 700 : 400, fontStyle: s.italic ? "italic" : "normal", fill: s.color, inert: true,
     },
-    // TV TrendToolWithStatsPaneView: price / bars stats (factory off) at the
-    // second point (statsPosition 2), on hover / selection / always.
-    ...statsBoxItems(a, b, tvStatRows(d, a, b, s, coords, false), s.statsPosition ?? 2, active || !!s.showStats, w, h),
+    // Price / bars stats (factory off) at the second point (`statsPosition`
+    // 2), on hover / selection / always.
+    ...statsBoxItems(a, b, lineStatRows(d, a, b, s, coords, false), s.statsPosition ?? 2, active || !!s.showStats, w, h),
     ...(selected ? [{ t: "anchors" as const, pts }] : []),
   ];
 }

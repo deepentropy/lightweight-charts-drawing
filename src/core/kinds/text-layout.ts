@@ -1,6 +1,6 @@
 /*
- * TV TextRenderer layout (module 470986), shared by the overlay renderers and
- * the hit tests. Pure TS (a canvas 2D context measures the text).
+ * Text box layout, shared by the overlay renderers and the hit tests. Pure TS
+ * (a canvas 2D context measures the text).
  */
 import type { Pt } from "../_shared";
 
@@ -15,20 +15,19 @@ export function measureTextStyled(text: string, fontSize: number, bold: boolean,
   return ctx.measureText(text).width;
 }
 
-/** TV TextRenderer layout (module 470986, `_getBoxSize` / `_getBox` /
- *  `_getRotationPoint` / `_getInternalData`): box = widest line + left and
- *  right padding (rounded, made even) by lines·fs + 2·padV (no line spacing);
- *  placed at the point by the alignment and offsets (Bottom: box above,
- *  Top: below, Left: box starts offsetX right of the point, Right: ends
- *  offsetX left of it); text x at the padded left / centre / right, first
- *  line centre = box top + padV + fs/2 (+0.05·fs); rotated by `angle`
- *  (radians) around the aligned box corner / edge. Padding default fs/3. */
-/** TV wordWrap (module 691695) with hidden parts dropped (TextRenderer
- *  keeps only the visible lines): each text line wider than `width` breaks
- *  at spaces; a word longer than the width is cut by characters (the longest
- *  prefix that fits, at least one character); spaces overflowing a line end
- *  are hidden. No wrap when the width is not positive or narrower than "x". */
-export function tvWordWrap(text: string, fs: number, bold: boolean, italic: boolean, width?: number): string[] {
+/** Text box layout: box = widest line + left and right padding (rounded,
+ *  made even) by lines·fs + 2·padV (no line spacing); placed at the point by
+ *  the alignment and offsets (Bottom: box above, Top: below, Left: box starts
+ *  offsetX right of the point, Right: ends offsetX left of it); text x at the
+ *  padded left / centre / right, first line centre = box top + padV + fs/2
+ *  (+0.05·fs); rotated by `angle` (radians) around the aligned box corner /
+ *  edge. Padding default fs/3. */
+/** Word wrap with hidden parts dropped (only the visible lines are kept):
+ *  each text line wider than `width` breaks at spaces; a word longer than the
+ *  width is cut by characters (the longest prefix that fits, at least one
+ *  character); spaces overflowing a line end are hidden. No wrap when the
+ *  width is not positive or narrower than "x". */
+export function wrapText(text: string, fs: number, bold: boolean, italic: boolean, width?: number): string[] {
   const lines = text.split(/\r\n|\r|\n/);
   if (width == null || !Number.isFinite(width) || width <= 0) return lines;
   const m = (t: string) => measureTextStyled(t, fs, bold, italic);
@@ -100,7 +99,7 @@ export function tvWordWrap(text: string, fs: number, bold: boolean, italic: bool
   return out;
 }
 
-export type TvTextInput = {
+export type TextLayoutInput = {
   x: number;
   y: number;
   text: string;
@@ -114,18 +113,17 @@ export type TvTextInput = {
   angle?: number;
   padV?: number;
   padH?: number;
-  /** TV wordWrapWidth / maxHeight (lines kept: floor(maxHeight / fs)). */
+  /** Wrap width / maximum height (lines kept: floor(maxHeight / fs)). */
   wrapWidth?: number;
   maxHeight?: number;
-  /** TV TextRenderer `_getLinesMaxWidth`: with a wrap width (and no
-   *  forceCalculateMaxLineWidth) the box is the wrap width wide. */
+  /** With a wrap width, the box is the wrap width wide. */
   boxWidthFromWrap?: boolean;
-  /** TV lineSpacing (px between lines, default 0). */
+  /** Line spacing (px between lines, default 0). */
   lineSpacing?: number;
 };
-export function tvTextLayout(d: TvTextInput) {
+export function textLayout(d: TextLayoutInput) {
   const fs = d.fs;
-  let lines = d.wrapWidth != null ? tvWordWrap(d.text, fs, !!d.bold, !!d.italic, d.wrapWidth) : d.text.split("\n");
+  let lines = d.wrapWidth != null ? wrapText(d.text, fs, !!d.bold, !!d.italic, d.wrapWidth) : d.text.split("\n");
   if (d.maxHeight != null) lines = lines.slice(0, Math.max(0, Math.floor(d.maxHeight / fs)));
   const padV = d.padV ?? fs / 3;
   const padH = d.padH ?? fs / 3;

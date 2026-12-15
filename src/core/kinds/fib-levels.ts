@@ -24,9 +24,9 @@ export function fibLevelGeom(d: Drawing, pts: Pt[], w: number, coords: Coords | 
     const [a, b] = pts;
     const priceA = d.points[0].price;
     const priceB = d.points[1].price;
-    // "Fib levels based on log scale" (TV fibLevelsBasedOnLogScale): level
-    // prices interpolate in ln(price) space; TV only honours it on a log price
-    // scale, and non-positive anchors (no ln) fall back to linear.
+    // "Fib levels based on log scale": level prices interpolate in ln(price)
+    // space; it is honoured only on a log price scale, and non-positive
+    // anchors (no ln) fall back to linear.
     const useLog = !!s.fibLevelsBasedOnLogScale && !!coords?.isLog() && priceA > 0 && priceB > 0;
     // reverse mirrors the ladder: 0 at the first click instead of the second.
     const priceOf = (c: number) => {
@@ -34,11 +34,11 @@ export function fibLevelGeom(d: Drawing, pts: Pt[], w: number, coords: Coords | 
       const pStart = s.reverse ? priceB : priceA;
       return useLog ? Math.exp(Math.log(pEnd) + c * (Math.log(pStart) - Math.log(pEnd))) : pEnd + c * (pStart - pEnd);
     };
-    // TV fibLevelCoordinate: log mode interpolates the anchors' coordinates;
-    // linear mode maps the level price through the scale.
+    // Level y: log mode interpolates the anchors' coordinates; linear mode
+    // maps the level price through the scale.
     const yLin = (c: number) => (s.reverse ? a.y + (b.y - a.y) * c : b.y + (a.y - b.y) * c);
     return {
-      // TV: levels span the anchors' x-range; the extend flags (default off)
+      // Levels span the anchors' x-range; the extend flags (default off)
       // stretch them to the pane edges.
       left: s.extendLeft ? 0 : Math.min(a.x, b.x),
       right: s.extendRight ? w : Math.max(a.x, b.x),
@@ -53,7 +53,7 @@ export function fibLevelGeom(d: Drawing, pts: Pt[], w: number, coords: Coords | 
     const pc = d.points[2].price;
     const move = s.reverse ? p0 - p1 : p1 - p0;
     const moveY = s.reverse ? pts[0].y - pts[1].y : pts[1].y - pts[0].y;
-    // Log scale (TV): the move projects from pc in ln(price) space.
+    // Log scale: the move projects from pc in ln(price) space.
     const useLog = !!s.fibLevelsBasedOnLogScale && !!coords?.isLog() && p0 > 0 && p1 > 0 && pc > 0;
     const priceOf = (lvl: number) => {
       if (!useLog) return pc + move * lvl;

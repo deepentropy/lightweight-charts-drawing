@@ -89,8 +89,8 @@ export function applyParallelChannelDrag(state: DragState, cursor: Pt, coords: C
   const up = (p: Pt) => unproject(coords, p);
   const pts = d.points;
   if (idx === 0 || idx === 2) {
-    // Main-edge start / offset-edge start: co-move p0 + p2 (TV preserves the
-    // channel height on endpoint drags; height changes only via anchor 4).
+    // Main-edge start / offset-edge start: co-move p0 + p2 (the channel height
+    // is kept on endpoint drags; height changes only via anchor 4).
     const p0n = up({ x: aS.x + dx, y: aS.y + dy });
     const p2n = up({ x: cS.x + dx, y: cS.y + dy });
     if (!p0n || !p2n) return null;
@@ -144,16 +144,16 @@ export function applyDisjointChannelDrag(
   }
   if (idx === 3) {
     // Offset-edge end at p0.x: its price = p2 + p1 − p0 (mirror), so the drag
-    // adjusts p0's price — the mirrored edges stay coupled (TV model).
+    // adjusts p0's price — the mirrored edges stay coupled.
     const p0price = pts[2].price + pts[1].price - price;
     return replaceDrawingPoints(d, [{ time: pts[0].time, price: p0price }, pts[1], pts[2]]);
   }
   return null;
 }
 
-/** Rotated rectangle (fmt 2, TV): anchors 0/1 move the centre-line ends and
- *  keep the width (TV setPoint recomputes p2 = p0 + perp·distance); anchors
- *  2-5 are the corners and set p2 (the width) to the cursor. */
+/** Rotated rectangle (fmt 2): anchors 0/1 move the centre-line ends and keep
+ *  the width (p2 is recomputed as p0 + perp·distance); anchors 2-5 are the
+ *  corners and set p2 (the width) to the cursor. */
 export function applyRotatedRectDrag(
   state: DragState,
   cursor: Pt,
@@ -200,10 +200,9 @@ export function applyDrag(
   return keepTimesOnSameBars(coords, state.start, dragged(state, cursor, coords, snap, constrain));
 }
 
-/** Reference rule (line tool setPoint / endMoving): a point that stays on its
- *  bar keeps its stored time, only its price changes (a point drawn on another
- *  interval keeps its own time); a point moved to another bar takes that bar's
- *  open time. */
+/** A point that stays on its bar keeps its stored time, only its price changes
+ *  (a point drawn on another interval keeps its own time); a point moved to
+ *  another bar takes that bar's open time. */
 function keepTimesOnSameBars(coords: Coords, start: Drawing, d: Drawing | null): Drawing | null {
   if (!d || d.points.length !== start.points.length) return d;
   let changed = false;
@@ -226,15 +225,15 @@ function dragged(
   constrain: boolean,
 ): Drawing | null {
   const spec = findOverlaySpec(state.start.kind);
-  // Shift on ANCHOR drags: the TV per-tool `setPoint` rules (./shift). Most
-  // adjust the cursor the anchor path below applies; a few rewrite the drawing.
+  // Shift on ANCHOR drags: the per-tool rules (./shift). Most adjust the
+  // cursor the anchor path below applies; a few rewrite the drawing.
   if (constrain && state.mode.hit === "handle") {
     const r = shiftAnchorDrag(state, cursor, coords);
     if (r.drawing !== undefined) return r.drawing;
     cursor = r.cursor;
   }
-  // Shift on a BODY move (TV `_alignPointHorizontallyOrVertically`): keep only
-  // the larger axis of the move once it passes 10 px.
+  // Shift on a BODY move: keep only the larger axis of the move once it
+  // passes 10 px.
   if (constrain && state.mode.hit === "body") {
     const l = lockAxisDelta(cursor.x - state.startCursor.x, cursor.y - state.startCursor.y);
     cursor = { x: state.startCursor.x + l.dx, y: state.startCursor.y + l.dy };
@@ -255,13 +254,13 @@ function dragged(
         if (pos == null) return null;
         return { ...state.start, style: { ...state.start.style, signpostPosition: pos } } as Drawing;
       }
-      // TV text: anchor 1 = the wrap width (min 100), from the point.
+      // Text: anchor 1 = the wrap width (min 100), from the point.
       case "text": {
         if (state.mode.handleIndex !== 1) break;
         const fs = state.start.style.fontSize ?? 14;
         return { ...state.start, style: { ...state.start.style, wordWrapWidth: Math.max(100, cursor.x - state.startScreen[0].x - Math.floor(fs / 6)) } } as Drawing;
       }
-      // TV callout: anchor 1 = the wrap width (min 100) with the box's left
+      // Callout: anchor 1 = the wrap width (min 100) with the box's left
       // edge kept; the balloon centre follows.
       case "callout": {
         if (state.mode.handleIndex !== 1) break;
@@ -275,16 +274,16 @@ function dragged(
       }
       case "image":
         return applyImageDrag(state, cursor, coords);
-      // Anchored pin (TV Anchor drawing): its one anchor moves the fixed pane
-      // position like a body move (TV refuses point changes of a fixed
-      // drawing; the pin has a single point).
+      // Anchored pin (Anchor drawing): its one anchor moves the fixed pane
+      // position like a body move (a fixed drawing takes no point change;
+      // the pin has a single point).
       case "pin":
         if (state.start.anchored) return translateDrawing(coords, state.start, state.startScreen, cursor.x - state.startCursor.x, cursor.y - state.startCursor.y, state.pane);
         break;
       case "polyline": {
-        // TV LineToolPolyline.setPoint: an end point dragged within
-        // minDistanceBetweenPoints of the other end closes the polyline
-        // (`filled`); the point stays where it is dropped.
+        // An end point dragged within MIN_DISTANCE_BETWEEN_POINTS of the
+        // other end closes the polyline (`closed`); the point stays where it
+        // is dropped.
         const i = state.mode.handleIndex;
         const n = state.startScreen.length;
         if (n > 2 && (i === 0 || i === n - 1)) {
@@ -301,15 +300,15 @@ function dragged(
       }
       case "disjoint-channel":
         return applyDisjointChannelDrag(state, cursor, coords, snap);
-      // TV Ellipse.setPoint: moving an end rebuilds the minor-axis point at
-      // the radius the ellipse had when the drag started (Shift: see ./shift).
+      // Ellipse: moving an end rebuilds the minor-axis point at the radius
+      // the ellipse had when the drag started (Shift: see ./shift).
       case "ellipse":
         if (state.mode.handleIndex <= 1) return ellipseAnchorDrag(state, cursor, coords, false, snap);
         break;
       case "rotated-rectangle":
         if (state.start.fmt === 2) return applyRotatedRectDrag(state, cursor, coords, snap);
         break;
-      // TV: the h-line anchor is a vertical resize (price only), the v-line
+      // The h-line anchor is a vertical resize (price only), the v-line
       // anchor a horizontal resize (time only).
       case "horizontal-line": {
         const m = unproject(coords, cursor);
@@ -326,7 +325,7 @@ function dragged(
   // Body drag: translate every stored point by the screen-delta, then
   // unproject. Body drags don't snap — snapping every point individually
   // would tear the shape apart on a single drag gesture.
-  // TV signpost body move: the bar follows x, the position follows the
+  // Signpost body move: the bar follows x, the position follows the
   // label's y.
   if (state.mode.hit === "body" && state.start.kind === "signpost") {
     const dx = cursor.x - state.startCursor.x;
@@ -386,7 +385,7 @@ function dragged(
   return updated;
 }
 
-/** Time of the bar at or left of screen x (TV Math.floor(coordinateToFloatIndex)). */
+/** Time of the bar at or left of screen x. */
 export function floorTimeAt(coords: Coords, x: number): Time | null {
   const t = coords.xToTime(x);
   if (t == null) return null;
@@ -396,8 +395,8 @@ export function floorTimeAt(coords: Coords, x: number): Time | null {
   return i == null ? t : coords.barIndexToTime(i - 1) ?? t;
 }
 
-/** TV LineToolTable.setPoint. Corner anchors (0 TopLeft, 1 BottomLeft,
- *  2 TopRight, 3 BottomRight) resize the whole table from the opposite corner
+/** Table anchor drag. Corner anchors (0 top left, 1 bottom left, 2 top right,
+ *  3 bottom right) resize the whole table from the opposite corner
  *  (sizes scaled with distributeSizes, kept at their minimum; a left corner
  *  snaps the point to the bar at or left of the cursor and the last column
  *  absorbs the rounding so the right edge stays). Edge anchors (≥ 1024)
@@ -439,7 +438,7 @@ export function applyTableDrag(state: DragState, cursor: Pt, coords: Coords): Dr
   let x = isLeft ? Math.min(cursor.x, opp.x - minW) : Math.max(cursor.x, opp.x + minW);
   const y = isTop ? Math.min(cursor.y, opp.y - minH) : Math.max(cursor.y, opp.y + minH);
   let time = d.points[0].time;
-  // Anchored (TV isFixed): the fixed point follows the corner, no bar snap.
+  // Anchored: the fixed point follows the corner, no bar snap.
   const fixed = d.anchored && state.pane && state.pane.w > 0 && state.pane.h > 0 ? state.pane : null;
   if (isLeft && !fixed) {
     const t = floorTimeAt(coords, x);
@@ -476,10 +475,10 @@ export function applyTableDrag(state: DragState, cursor: Pt, coords: Coords): Dr
   } as Drawing;
 }
 
-/** TV LineToolImage.setPoint: a corner drag scales the image uniformly from
- *  the opposite corner (scale = max(|dx| / natural width, |dy| / natural
- *  height), sizes rounded). The centre point snaps to a bar; `dx` keeps the
- *  exact centre while dragging (TV dOffsetX). */
+/** Image anchor drag: a corner drag scales the image uniformly from the
+ *  opposite corner (scale = max(|dx| / natural width, |dy| / natural height),
+ *  sizes rounded). The centre point snaps to a bar; `dx` keeps the exact
+ *  centre while dragging. */
 export function applyImageDrag(state: DragState, cursor: Pt, coords: Coords): Drawing | null {
   const d = state.start;
   const im = d.image;
@@ -499,8 +498,8 @@ export function applyImageDrag(state: DragState, cursor: Pt, coords: Coords): Dr
 }
 
 /** Direction-aware resize cursor for an anchor: the angle from the drawing's
- *  centroid to the anchor picks ew/ns/nesw/nwse (TV's anchorResizeCursorType).
- *  Single-anchor drawings keep the grab cursor. */
+ *  centroid to the anchor picks ew/ns/nesw/nwse. Single-anchor drawings keep
+ *  the grab cursor. */
 export function anchorCursor(p: Pt, pts: Pt[]): string {
   if (pts.length < 2) return "grab";
   let cx = 0, cy = 0;

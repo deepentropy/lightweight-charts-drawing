@@ -2,8 +2,8 @@
 
 **[Live Demo](https://deepentropy.github.io/lightweight-charts-drawing/)**
 
-TradingView-style drawing tools for [lightweight-charts](https://github.com/tradingview/lightweight-charts) v5:
-86 tools with TradingView's factory defaults, labels, hit tests, placement
+Drawing tools for [lightweight-charts](https://github.com/tradingview/lightweight-charts) v5:
+86 tools with factory defaults, labels, hit tests, placement
 and anchor rules (trend lines, channels, pitchforks, Fibonacci and Gann
 tools, patterns, Elliott waves, cycles, forecasting and measuring tools,
 volume-based tools, shapes, text and notes). List: [docs/TOOLS.md](docs/TOOLS.md).
@@ -29,10 +29,10 @@ series.setData(bars); // your OHLC data
 
 const drawings = new DrawingManager(chart, series, { magnet: 'weak' });
 
-// Arm a tool: the user places it with the mouse (TV clicks / drag rules).
+// Arm a tool: the user places it with the mouse (clicks or press-drag, per tool).
 drawings.setTool('fib-retracement');
 
-// Or add one in code (the tool's TradingView defaults fill the style).
+// Or add one in code (the tool's factory defaults fill the style).
 drawings.add({ kind: 'trend-line', points: [
   { time: bars[10].time, price: bars[10].low },
   { time: bars[40].time, price: bars[40].high },
@@ -55,8 +55,8 @@ anchored VWAP uses equal weights), `fontFamily`
 (default the chart font), `magnet` (`'off' | 'weak' | 'strong'`), `magnetSource`
 (`(time) => { time, values } | null`: the host's magnet candidates for the cursor time, instead of the
 series OHLC; `null` or no values = no snap), `interval`
-(per-interval visibility, TV Visibility tab), `timeInfo` (time zone /
-intraday of date labels), `stayInDrawingMode` (TV Keep drawing),
+(the chart interval, for the per-interval visibility of a drawing), `timeInfo` (time zone /
+intraday of date labels), `stayInDrawingMode` (the tool stays armed after a placement),
 `keyboard` (default true; false adds no window key listener: the key actions are off, but Shift and Ctrl / Cmd of a pointer gesture are still read from the pointer events),
 `formatLabel` (optional host formatter for every on-canvas label), `dragToPlace`
 (place the first two points of a tool by press, drag, release; a movement under 3 px is a click,
@@ -117,10 +117,10 @@ for a host changing only part of it. The labels then reach `formatLabel` with th
 | `setMagnet(mode)`, `setInterval(i)`, `setStayInDrawingMode(on)`, `setFormatLabel(fn \| undefined)`, `setInteractive(on)`, `setTouchHitTolerance(px \| undefined)` | settings |
 | `add(drawing)`, `update(drawing)`, `remove(id)`, `clear()`, `get(id)`, `drawings()` | drawings |
 | `setHidden(id, hidden)` | hide / show one drawing without removing it (the drawing's `hidden` flag, saved with it) |
-| `setDrawingsVisible(visible)`, `drawingsVisible()` | hide / show every drawing at once (TV "Hide all drawings"; not saved, the drawings are untouched) |
+| `setDrawingsVisible(visible)`, `drawingsVisible()` | hide / show every drawing at once (not saved, the drawings are untouched) |
 | `select(ids)`, `selection()` | selection (multi-select with Ctrl / Cmd) |
 | `bringToFront(id)`, `sendToBack(id)` | z-order |
-| `toggleAnchored(id)` | TV "Anchor drawing" for Text, Pin and Table: the drawing keeps its pane position when the chart scrolls (`isAnchorable(kind)`) |
+| `toggleAnchored(id)` | anchor a Text, Pin or Table to the pane: the drawing keeps its pane position when the chart scrolls (`isAnchorable(kind)`) |
 | `exportJSON()`, `importJSON(json)` | save / restore |
 | `addImage({ name, width, height })` | place an image (file put in the image cache by the host: `cacheImage` / `setImageReader`) |
 | `setTableCellText(id, cell, text)`, `endTableEdit()`, `tableOp(id, op)`, `tableState()` | table cell editing (after a `tableEdit` event) and row / column operations |
@@ -135,7 +135,7 @@ on a cell of the selected table: open your editor over the given cell box),
 `gestureEnd` (end of a drag / placement, for undo grouping; also when a placement is dropped
 by a second finger, Escape or a cancelled touch press).
 
-Mouse and keys (TradingView behaviour): placement by clicks, press-drag for
+Mouse and keys: placement by clicks, press-drag for
 brush / highlighter, double-click (or a click on the last point) finishes a
 path / polyline; anchor drags, body drag of a selected drawing, Ctrl / Cmd
 click to multi-select and group drag, Ctrl + body drag clones; Shift = 45°
@@ -146,7 +146,7 @@ With `keyboard: false` the manager adds no key listener: no Escape cascade,
 no Delete / Backspace removal. Shift and Ctrl / Cmd are read from the pointer
 events of a gesture, so snap, axis lock, magnet inversion, multi-select and clone still work.
 
-Touch and pen (TV mobile): a press on a selected drawing, its handles, or with an
+Touch and pen: a press on a selected drawing, its handles, or with an
 armed tool holds the chart until the finger lifts or the browser cancels the pointer.
 A press on an unselected drawing leaves the gesture to the chart: a swipe pans, a
 tap (under 10 px of movement, lifted within 240 ms) selects it. With a tool armed, the first point of a
@@ -167,7 +167,7 @@ dialogs, text / table editors, toolbar, context menu.
 
 ```
 src/core/      shared drawing core, no UI and no lightweight-charts runtime:
-               tool model + TradingView factory defaults (specs), hit tests,
+               tool model + factory defaults (specs), hit tests,
                placement and drag rules (interact), saved-drawing migration
                (serialize), renderer-neutral scenes per tool (scene)
 src/runtime/   canvas runtime: DrawingManager, scene -> canvas renderer,

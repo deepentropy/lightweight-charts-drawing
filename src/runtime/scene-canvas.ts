@@ -12,16 +12,15 @@ import type { Pt } from "../core/_shared";
 import { HANDLE_RADIUS } from "../core/_shared";
 import type { Paint, SceneItem, Shadow } from "../core/scene/types";
 
-/** TV anchor ring colour (colorsPalette "color-tv-blue-600"), the same for
- *  every drawing. */
+/** Anchor ring colour (blue #1e53e5), the same for every drawing. */
 export const TV_ANCHOR_COLOR = "#1e53e5";
 
 export type AnchorStyle = {
   /** Chart background at a y (the anchor fill). */
   fillAt: (y: number) => string;
-  /** The owner drawing is selected (TV: ring stroke 2, else 1). */
+  /** The owner drawing is selected (ring stroke 2, else 1). */
   selected: boolean;
-  /** Index of the hovered anchor in its anchors item (TV 20% halo), or -1. */
+  /** Index of the hovered anchor in its anchors item (20% halo), or -1. */
   hovered?: number;
 };
 
@@ -356,10 +355,10 @@ function drawGlyph(ctx: Ctx, it: Extract<SceneItem, { t: "glyph" }>, o: CanvasSc
   ctx.restore();
 }
 
-/** TV line anchors (LineAnchorRenderer): radius 6, ring in tv-blue-600
- *  inside the radius, stroke 1 (2 when the drawing is selected), filled with
- *  the chart background; one-axis anchors are rounded squares (corner 3);
- *  the hovered anchor gets a 3px ring at 20% just outside. */
+/** Line anchors: radius 6, ring in blue (#1e53e5) inside the radius, stroke 1
+ *  (2 when the drawing is selected), filled with the chart background;
+ *  one-axis anchors are rounded squares (corner 3); the hovered anchor gets a
+ *  3px ring at 20% just outside. */
 function drawAnchors(ctx: Ctx, pts: Pt[], squares: readonly number[] | undefined, a: AnchorStyle): void {
   const sw = a.selected ? 2 : 1;
   pts.forEach((p, i) => {

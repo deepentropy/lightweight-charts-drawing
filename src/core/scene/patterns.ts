@@ -11,7 +11,7 @@ import type { Drawing, DrawingStyle } from "../types";
 import { labelOrDefault } from "../labels";
 import { shortText } from "../numbers";
 import { elliottLabelLayout } from "../kinds/elliott";
-import { measureTextStyled } from "../kinds/tv-text";
+import { measureTextStyled } from "../kinds/text-layout";
 import type { Scene, SceneItem } from "./types";
 import { levelFillOpacity } from "./levels";
 import { rangeArrowPath } from "./lines";
@@ -22,11 +22,11 @@ export const KIND_LABELS: Record<string, readonly string[]> = {
   "xabcd-pattern": ["X", "A", "B", "C", "D"],
   "cypher-pattern": ["X", "A", "B", "C", "D"],
   "abcd-pattern": ["A", "B", "C", "D"],
-  // 7 points (TV): labels only at the left shoulder / head / right shoulder.
+  // 7 points: labels only at the left shoulder / head / right shoulder.
   "head-and-shoulders": ["", "LS", "", "H", "", "RS", ""],
   "triangle-pattern": ["A", "B", "C", "D"],
   "three-drives-pattern": ["1", "2", "3", "4", "5", "6", "7"],
-  // Elliott label sets start at "0" (TV; the first click is the wave origin).
+  // Elliott label sets start at "0" (the first click is the wave origin).
   "elliott-impulse": ["0", "1", "2", "3", "4", "5"],
   "elliott-correction": ["0", "A", "B", "C"],
   "elliott-triangle": ["0", "A", "B", "C", "D", "E"],
@@ -34,18 +34,18 @@ export const KIND_LABELS: Record<string, readonly string[]> = {
   "elliott-triple-combo": ["0", "W", "X", "Y", "X", "Z"],
 };
 
-/** Kinds whose polyline closes into a filled polygon. (TV: abcd has NO fill;
+/** Kinds whose polyline closes into a filled polygon. (abcd has NO fill;
  *  triangle-pattern fills only the convergence wedge and xabcd/cypher only
  *  their two triangles — custom-rendered.) */
 const FILLED_KINDS = new Set<string>([
   "polyline",
 ]);
 
-/** Elliott waves (TV line-tool-elliott): the wave polyline (Style > Wave)
- *  and a label per point in the wave colour at full opacity
- *  (kinds/elliott.ts). The wave line takes the mouse only while it shows;
- *  each label takes it in the square of its circle (a drag moves its point),
- *  and with the wave hidden the points stay hover targets for their anchors. */
+/** Elliott waves: the wave polyline (Style > Wave) and a label per point in
+ *  the wave colour at full opacity (kinds/elliott.ts). The wave line takes
+ *  the mouse only while it shows; each label takes it in the square of its
+ *  circle (a drag moves its point), and with the wave hidden the points stay
+ *  hover targets for their anchors. */
 export function sceneElliott(d: Drawing, pts: Pt[], selected: boolean, s: DrawingStyle): Scene {
   const out: Scene = [];
   if (s.showWave !== false) {
@@ -66,8 +66,8 @@ export function sceneElliott(d: Drawing, pts: Pt[], selected: boolean, s: Drawin
   return out;
 }
 
-/** Label y-offset: above local peaks, below local troughs (TV places pattern
- *  letters on the outside of the zigzag). */
+/** Label y-offset: above local peaks, below local troughs (pattern letters
+ *  sit on the outside of the zigzag). */
 function labelOffsetY(pts: Pt[], i: number): number {
   const prev = pts[i - 1] ?? pts[i + 1] ?? pts[i];
   const next = pts[i + 1] ?? pts[i - 1] ?? pts[i];
@@ -77,9 +77,9 @@ function labelOffsetY(pts: Pt[], i: number): number {
 
 type PillText = { bg: string; fg: string; fontSize: number; bold?: boolean; italic?: boolean };
 
-/** Vertex/ratio label pill (TV TextRenderer data used across the pattern pane
- *  views: white text on the tool colour, backgroundRoundRect 4). `dy` places
- *  the pill above (<0) or below (>0) the anchor; 0 centers it on the point. */
+/** Vertex/ratio label pill used across the patterns: white text on the tool
+ *  colour, corner radius 4. `dy` places the pill above (<0) or below (>0) the
+ *  anchor; 0 centers it on the point. */
 function patternPill(x: number, y: number, dy: number, text: string, p: PillText): SceneItem {
   const w = text.length * p.fontSize * 0.62 + 8;
   const h = p.fontSize + 6;
@@ -98,7 +98,7 @@ function patternPill(x: number, y: number, dy: number, text: string, p: PillText
 }
 
 /** "0.618"-style retracement value: |(c−b)/(b−a)| by price, rounded to
- *  `decimals` (TV rounds abcd/xabcd to 3, three-drives to 2). */
+ *  `decimals` (abcd/xabcd round to 3, three-drives to 2). */
 function retracement(a: number, b: number, c: number, decimals: number): string {
   const denom = b - a;
   if (Math.abs(denom) < 1e-12) return "∞";
@@ -106,7 +106,7 @@ function retracement(a: number, b: number, c: number, decimals: number): string 
   return shortText(Math.round((Math.abs((c - b) / denom)) * f) / f);
 }
 
-/** Dotted retracement connector (TV TrendLineRenderer, LINESTYLE_DOTTED). */
+/** Dotted retracement connector. */
 function patternConnector(a: Pt, b: Pt, color: string, width: number): SceneItem[] {
   return [
     { t: "hit", a, b, width: HIT_TOLERANCE * 2 },
@@ -124,9 +124,7 @@ function ratioLeg(pts: Pt[], i: number, j: number, width: number, text: string, 
 
 const pillText = (s: DrawingStyle): PillText => ({ bg: s.color, fg: s.textColor ?? "#ffffff", fontSize: s.fontSize ?? 12, bold: s.bold, italic: s.italic });
 
-/** Letter pills at each vertex, above local peaks / below troughs (the chunks
- *  flip vertAlign per segment direction; the local-extremum rule matches for
- *  zigzag patterns). */
+/** Letter pills at each vertex, above local peaks / below troughs. */
 function patternLetterPills(pts: Pt[], labels: readonly string[], s: DrawingStyle): SceneItem[] {
   const p = pillText(s);
   const out: SceneItem[] = [];
@@ -138,10 +136,10 @@ function patternLetterPills(pts: Pt[], labels: readonly string[], s: DrawingStyl
 
 const hitPolyline = (pts: Pt[]): SceneItem => ({ t: "polyline", pts, fill: "none", stroke: "transparent", strokeWidth: HIT_TOLERANCE * 2 });
 
-/** ABCD pattern (line-tool-abcd): solid A-B-C-D polyline, DOTTED connectors
+/** ABCD pattern: solid A-B-C-D polyline, DOTTED connectors
  *  A→C and B→D carrying the retracement ratio at their midpoints —
  *  |(C−B)/(B−A)| and |(D−C)/(C−B)| by price, 3 decimals — plus letter pills.
- *  No polygon fill (TV renders it unfilled). */
+ *  No polygon fill. */
 export function sceneAbcdPattern(d: Drawing, pts: Pt[], selected: boolean, s: DrawingStyle): Scene {
   const p = pillText(s);
   const prices = d.points.map((q) => q.price);
@@ -156,11 +154,10 @@ export function sceneAbcdPattern(d: Drawing, pts: Pt[], selected: boolean, s: Dr
   return out;
 }
 
-/** XABCD / Cypher (line-tool-5points-patterns): the X-A-B and B-C-D triangles
- *  fill with the translucent background colour (factory transparency 85), the
- *  X-A-B-C-D polyline stays solid, and four DOTTED connectors (X→B, A→C, X→D,
- *  B→D, 1px) carry midpoint ratio pills. Ratio formulas per chunk (cypher
- *  overrides the bc/xd legs — LineToolCypherPattern `_updateBaseData`). */
+/** XABCD / Cypher: the X-A-B and B-C-D triangles fill with the translucent
+ *  background colour (factory transparency 85), the X-A-B-C-D polyline stays
+ *  solid, and four DOTTED connectors (X→B, A→C, X→D, B→D, 1px) carry midpoint
+ *  ratio pills. Ratio formulas per kind (cypher has its own bc/xd legs). */
 export function sceneXabcdPattern(d: Drawing, pts: Pt[], selected: boolean, s: DrawingStyle): Scene {
   const cypher = d.kind === "cypher-pattern";
   const p = pillText(s);
@@ -171,8 +168,7 @@ export function sceneXabcdPattern(d: Drawing, pts: Pt[], selected: boolean, s: D
   if (fillO > 0 && pts.length >= 3) out.push({ t: "polygon", pts: [pts[0], pts[1], pts[2]], fill, fillOpacity: fillO, stroke: "none" });
   if (fillO > 0 && pts.length >= 5) out.push({ t: "polygon", pts: [pts[2], pts[3], pts[4]], fill, fillOpacity: fillO, stroke: "none" });
   out.push(hitPolyline(pts), { t: "polyline", pts, fill: "none", stroke: s.color, strokeWidth: s.width, dash: dashFor(s), join: "round" });
-  // Ratio legs: xabcd vs cypher formulas from the decompiled `_updateBaseData`
-  // pairs (X A B C D = points 0..4).
+  // Ratio legs: xabcd vs cypher formulas (X A B C D = points 0..4).
   if (pts.length >= 3) out.push(...ratioLeg(pts, 0, 2, 1, retracement(pr[0], pr[1], pr[2], 3), p));
   if (pts.length >= 4) out.push(...ratioLeg(pts, 1, 3, 1, cypher ? retracement(pr[1], pr[0], pr[3], 3) : retracement(pr[1], pr[2], pr[3], 3), p));
   if (pts.length >= 5) {
@@ -190,10 +186,9 @@ export function sceneXabcdPattern(d: Drawing, pts: Pt[], selected: boolean, s: D
   return out;
 }
 
-/** Three drives (line-tool-three-drivers): 7-point solid polyline; DOTTED
- *  connectors p1→p3 and p3→p5 with the retracements |(p3−p2)/(p2−p1)| and
- *  |(p5−p4)/(p4−p3)| (2 decimals) at their midpoints. TV renders no vertex
- *  letters on this tool. */
+/** Three drives: 7-point solid polyline; DOTTED connectors p1→p3 and p3→p5
+ *  with the retracements |(p3−p2)/(p2−p1)| and |(p5−p4)/(p4−p3)| (2 decimals)
+ *  at their midpoints. No vertex letters on this tool. */
 export function sceneThreeDrives(d: Drawing, pts: Pt[], selected: boolean, s: DrawingStyle): Scene {
   const p = pillText(s);
   const pr = d.points.map((q) => q.price);
@@ -227,12 +222,12 @@ function hnsPill(pt: Pt, above: boolean, text: string, p: PillText): SceneItem {
   };
 }
 
-/** Triangle pattern (TV line-tool-triangle-pattern): solid legs A-B, B-C,
- *  C-D; the two edges (line A-C and line B-D) drawn from the leftmost point
- *  (rightmost when they converge to the left) to their crossing, as a
- *  dotted-outline triangle with the background fill; letter pills A-D (white
- *  text on the tool colour, radius 4, padding fs/3) 5px above / below each
- *  point by the direction of the neighbouring leg. */
+/** Triangle pattern: solid legs A-B, B-C, C-D; the two edges (line A-C and
+ *  line B-D) drawn from the leftmost point (rightmost when they converge to
+ *  the left) to their crossing, as a dotted-outline triangle with the
+ *  background fill; letter pills A-D (white text on the tool colour, radius
+ *  4, padding fs/3) 5px above / below each point by the direction of the
+ *  neighbouring leg. */
 export function sceneTrianglePattern(pts: Pt[], selected: boolean, s: DrawingStyle): Scene {
   const [t, n, r, i] = pts;
   const p = pillText(s);
@@ -282,13 +277,12 @@ function lineSegmentHit(a: Pt, b: Pt, c: Pt, d: Pt): Pt | null {
   return { x: c.x + s.x * u, y: c.y + s.y * u };
 }
 
-/** Head and shoulders (TV line-tool-head-and-shoulders): polyline through the
- *  7 points; dotted neckline through the troughs p2-p4, cut where it meets
- *  the first leg (p0-p1) and the last leg (p5-p6), extended to the troughs'
- *  side when a leg is not reached; fills of the head triangle (p2, p3, p4)
- *  and of the two shoulder triangles closed by the neckline; pill labels
- *  "Left Shoulder" / "Head" / "Right Shoulder" 5px above the peak (below for
- *  an inverted one). */
+/** Head and shoulders: polyline through the 7 points; dotted neckline through
+ *  the troughs p2-p4, cut where it meets the first leg (p0-p1) and the last
+ *  leg (p5-p6), extended to the troughs' side when a leg is not reached;
+ *  fills of the head triangle (p2, p3, p4) and of the two shoulder triangles
+ *  closed by the neckline; pill labels "Left Shoulder" / "Head" /
+ *  "Right Shoulder" 5px above the peak (below for an inverted one). */
 export function sceneHeadAndShoulders(pts: Pt[], selected: boolean, s: DrawingStyle, coords: Coords | null = null): Scene {
   // Factory transparency 85 when unset; 100 % (opacity 0) draws no fill.
   const fillO = levelFillOpacity({ ...s, transparency: s.transparency ?? 85 });
@@ -317,10 +311,10 @@ export function sceneHeadAndShoulders(pts: Pt[], selected: boolean, s: DrawingSt
   return out;
 }
 
-/** TV brush smoothing (line-tool-brush pane view, smooth = 5, also used by
- *  the highlighter): resample each segment into up to 5 parts (step ≥ smooth
- *  px), then a moving average over 2·smooth samples, then repeat the last
- *  point. Screen space, recomputed on every render like TV. */
+/** Brush smoothing (smooth = 5, also used by the highlighter): resample each
+ *  segment into up to 5 parts (step ≥ smooth px), then a moving average over
+ *  2·smooth samples, then repeat the last point. Screen space, recomputed on
+ *  every render. */
 export function smoothBrush(pts: Pt[], smooth = 5): Pt[] {
   if (pts.length < 2) return pts;
   const t = Math.max(1, smooth);
@@ -362,15 +356,15 @@ export function sceneLabeledPolyline(d: Drawing, pts: Pt[], selected: boolean, s
   if (d.kind === "three-drives-pattern" && pts.length >= 2) return sceneThreeDrives(d, pts, selected, s);
   if (d.kind.startsWith("elliott-")) return sceneElliott(d, pts, selected, s);
   const labels = KIND_LABELS[d.kind];
-  // TV polyline: the closing side and the fill only once closed (`filled`).
+  // Polyline: the closing side and the fill only once closed (`closed`).
   const isFilled = FILLED_KINDS.has(d.kind) && d.closed === true;
   const isHighlighter = d.kind === "highlighter";
   // Freehand strokes (brush/highlighter) are densely sampled, so they show only
   // endpoint handles when selected (not one per vertex) and always paint solid.
   const isFreehand = d.kind === "brush" || isHighlighter;
-  // TV highlighter: the stroke is its width as set (toolbar 8-96 px).
+  // Highlighter: the stroke is its width as set (toolbar 8-96 px).
   const strokeW = s.width;
-  // TV smooths brush / highlighter strokes on every render (smooth = 5).
+  // Smooths brush / highlighter strokes on every render (smooth = 5).
   const drawPts = isFreehand ? smoothBrush(pts) : pts;
   const dash = isFreehand ? undefined : dashFor(s);
   const handlePts = isFreehand && pts.length > 1 ? [pts[0], pts[pts.length - 1]] : pts;
@@ -383,7 +377,7 @@ export function sceneLabeledPolyline(d: Drawing, pts: Pt[], selected: boolean, s
       { t: "polygon", pts: drawPts, fill, fillOpacity, stroke: s.color, strokeWidth: s.width, dash, join: "round" },
     );
   } else {
-    // TV brush fillBackground: the stroke closed and filled.
+    // Brush fillBackground: the stroke closed and filled.
     if (d.kind === "brush" && s.fillBackground === true) {
       out.push({ t: "polygon", pts: drawPts, fill: s.backgroundColor ?? s.color, fillOpacity: levelFillOpacity(s), stroke: "none", inert: true });
     }
@@ -391,10 +385,10 @@ export function sceneLabeledPolyline(d: Drawing, pts: Pt[], selected: boolean, s
       { t: "polyline", pts: drawPts, fill: "none", stroke: "transparent", strokeWidth: Math.max(HIT_TOLERANCE * 2, strokeW) },
       { t: "polyline", pts: drawPts, fill: "none", stroke: s.color, strokeWidth: strokeW, strokeOpacity: isHighlighter ? 0.2 : 1, dash, join: "round", cap: "round" },
     );
-    // TV path (PolygonRenderer): leftEnd / rightEnd arrows (factory right = 1)
-    // drawn with drawArrow in the same stroke — two strokes 5 · width back and
-    // 5 · width aside from the tip; with round caps (solid) the tip moves out by
-    // width / 2 along the last segment (`_correctArrowPoints`).
+    // Path: `leftEnd` / `rightEnd` arrows (factory right = 1) drawn in the
+    // same stroke — two strokes 5 · width back and 5 · width aside from the
+    // tip; with round caps (solid) the tip moves out by width / 2 along the
+    // last segment.
     const endArrow = (from: Pt, to: Pt): SceneItem => {
       const len = Math.hypot(to.x - from.x, to.y - from.y);
       const round = (s.lineStyle ?? "solid") === "solid";

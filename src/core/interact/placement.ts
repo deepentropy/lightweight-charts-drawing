@@ -1,7 +1,7 @@
 /*
  * Placement of a new drawing (moved from OpenTrader DrawingsOverlay, port
  * phase 3): the clicked points -> the drawing of a kind (point model per
- * tool), then the data TV computes at placement (position levels, bar-pattern
+ * tool), then the data computed at placement (position levels, bar-pattern
  * snapshot, ghost-feed seed, curve controls, trend angle, Gann square).
  */
 import type { Time } from "lightweight-charts";
@@ -13,8 +13,8 @@ import { barsBetween } from "../kinds/data-series";
 import { projectPoint, screenAngleDeg, unproject } from "./project";
 
 /** Pattern / Elliott polylines keep the plain-segment rubber-band while
- *  placing (TV also shows connected segments for these, not the finished
- *  labeled shape); every other fixed-arity kind previews the REAL tool. */
+ *  placing (connected segments, not the finished labeled shape); every other
+ *  fixed-arity kind previews the REAL tool. */
 export const SEGMENT_PREVIEW_KINDS = new Set<DrawingKind>([
   "abcd-pattern", "xabcd-pattern", "cypher-pattern", "head-and-shoulders",
   "triangle-pattern", "three-drives-pattern",
@@ -51,22 +51,22 @@ export function buildNewDrawing(
     case "anchored-vwap":
       return { kind, points: [pts[0]] } as NewDrawing;
     case "price-note":
-      // 2-point tool (TV): p0 carries the price bubble, p0-p1 is the line.
+      // 2-point tool: p0 carries the price bubble, p0-p1 is the line.
       return { kind, points: [pts[0], pts[1]] } as NewDrawing;
     case "note":
-      // TV Note (LineToolTextNote): 2 clicks — anchor, then the text label.
+      // Note: 2 clicks — anchor, then the text label.
       return { kind, points: [pts[0], pts[1]] } as NewDrawing;
     case "long-position":
     case "short-position":
-      // 1-click tool (TV): the close point starts AT the entry; the placement
+      // 1-click tool: the close point starts AT the entry; the placement
       // path (enrichPositionPlacement) then sizes the box + default levels
       // from the chart, which buildNewDrawing has no coords for.
       return { kind, points: [pts[0], { ...pts[0] }] } as NewDrawing;
     case "parallel-channel": {
-      // Re-anchor the 3rd click to p0's time (TV `_convertLastPointTo3rdPoint`):
-      // the offset point rides the first anchor, so later endpoint drags keep
-      // the channel height without extra bookkeeping. Time-proportional
-      // interpolation stands in for the x-fraction (times are epoch seconds).
+      // Re-anchor the 3rd click to p0's time: the offset point rides the
+      // first anchor, so later endpoint drags keep the channel height without
+      // extra bookkeeping. Time-proportional interpolation stands in for the
+      // x-fraction (times are epoch seconds).
       const [a, b, c] = pts;
       const t0 = Number(a.time), t1 = Number(b.time), tc = Number(c.time);
       if (Number.isFinite(t0) && Number.isFinite(t1) && Number.isFinite(tc) && t1 !== t0) {
@@ -106,23 +106,23 @@ export function buildNewDrawing(
     case "fixed-range-volume-profile":
       return { kind, points: [pts[0], pts[1]] } as NewDrawing;
     case "anchored-volume-profile":
-      // TV: 1 click — the profile runs from the anchor bar to the last bar.
+      // 1 click — the profile runs from the anchor bar to the last bar.
       return { kind, points: [pts[0]] } as NewDrawing;
     case "circle":
-      // TV model: click 1 = center, click 2 = radius point. fmt 2 tags the
-      // entry as the current point model (see migrateDrawing).
+      // Click 1 = center, click 2 = radius point. fmt 2 tags the entry as
+      // the current point model (see migrateDrawing).
       return { kind, points: [pts[0], pts[1]], fmt: 2 } as NewDrawing;
     case "arc":
-      // TV model: clicks 1-2 = chord ends, click 3 = bulge.
+      // Clicks 1-2 = chord ends, click 3 = bulge.
       return { kind, points: [pts[0], pts[1], pts[2]], fmt: 2 } as NewDrawing;
     case "fib-circles":
-      // TV model: ellipses centred on the p0-p1 midpoint (fmt 2); older
-      // entries keep the circles-around-p0 model (renderFibCircles).
+      // Ellipses centred on the p0-p1 midpoint (fmt 2); older entries keep
+      // the circles-around-p0 model (renderFibCircles).
       return { kind, points: [pts[0], pts[1]], fmt: 2 } as NewDrawing;
     case "rotated-rectangle":
-      // TV model: clicks 1-2 = the centre line, click 3 = half-width (its
-      // distance to that line). fmt 2 tags it; older entries keep the
-      // side + offset model (renderRotatedRectangle).
+      // Clicks 1-2 = the centre line, click 3 = half-width (its distance to
+      // that line). fmt 2 tags it; older entries keep the side + offset
+      // model (renderRotatedRectangle).
       return { kind, points: [pts[0], pts[1], pts[2]], fmt: 2 } as NewDrawing;
     case "triangle":
     case "pitchfork":
@@ -132,8 +132,8 @@ export function buildNewDrawing(
     case "trend-based-fib-extension":
     case "trend-based-fib-time":
     case "sector":
-    // Disjoint channel keeps the raw 3rd click (TV stores it as clicked; the
-    // mirror geometry reads only its price) — not the parallel-channel re-anchor.
+    // Disjoint channel keeps the raw 3rd click (stored as clicked; the mirror
+    // geometry reads only its price) — not the parallel-channel re-anchor.
     case "disjoint-channel":
     case "flat-top-bottom":
     case "fib-channel":
@@ -142,14 +142,14 @@ export function buildNewDrawing(
     case "ellipse":
       return { kind, points: [pts[0], pts[1], pts[2]] } as NewDrawing;
     case "curve": {
-      // 2 clicks (TV): the control point is auto-derived (midpoint; the
+      // 2 clicks: the control point is auto-derived (midpoint; the
       // placement path then offsets it perpendicular in screen space) and
       // stays draggable as the middle anchor.
       const mid = { time: ((Number(pts[0].time) + Number(pts[1].time)) / 2) as unknown as Time, price: (pts[0].price + pts[1].price) / 2 };
       return { kind, points: [pts[0], mid, pts[1]] } as NewDrawing;
     }
     case "double-curve": {
-      // 2 clicks (TV): both cubic controls auto-derived at the thirds; the
+      // 2 clicks: both cubic controls auto-derived at the thirds; the
       // placement path offsets them perpendicular in screen space.
       const t0 = Number(pts[0].time), t1 = Number(pts[1].time);
       const c1 = { time: (t0 + (t1 - t0) / 3) as unknown as Time, price: pts[0].price + (pts[1].price - pts[0].price) / 3 };
@@ -177,10 +177,10 @@ export function buildNewDrawing(
   return null;
 }
 
-/** TV's 1-click position placement: freeze stop = profit = 20% of the visible
+/** The 1-click position placement: freeze stop = profit = 20% of the visible
  *  price range (pip-rounded) into the style, and put the close point at the
- *  entry bar + max(3, round(0.15 · bars visible in the pane)) — TV
- *  line-tool-risk-reward `_getClosePointIndex` (paneWidth / barSpacing). */
+ *  entry bar + max(3, round(0.15 · bars visible in the pane)), the visible
+ *  bars being pane width / bar spacing. */
 export function enrichPositionPlacement(
   placed: import("../types").NewDrawing,
   kind: "long-position" | "short-position",
@@ -214,11 +214,11 @@ export function enrichPositionPlacement(
   } as import("../types").NewDrawing;
 }
 
-/** Freeze the bars covered by a fresh bar-pattern (TV keeps a snapshot; the
- *  copy must not re-sample live data as it is dragged around). TV placement
- *  (`_preparePoint` + `addPoint`): the points snap to the first / last bar of
- *  the range, P0 = the first bar's high (HL bars mode) raised by 5% of the
- *  price-scale height, P1 = P0 + (last pattern price − first pattern price). */
+/** Freeze the bars covered by a fresh bar-pattern (a snapshot is kept; the
+ *  copy must not re-sample live data as it is dragged around). At placement
+ *  the points snap to the first / last bar of the range, P0 = the first bar's
+ *  high (HL bars mode) raised by 5% of the price-scale height,
+ *  P1 = P0 + (last pattern price − first pattern price). */
 export function enrichBarPattern(
   placed: import("../types").NewDrawing,
   coords: Coords,
@@ -250,13 +250,12 @@ export function enrichBarPattern(
 }
 
 /** Freeze a fresh ghost-feed's generation params: a random seed + the mean
- *  bar range of the last 14 real bars (the TV `averageHL` ≈ ATR init). */
+ *  bar range of the last 14 real bars (≈ ATR). */
 export function enrichGhostFeed(
   placed: import("../types").NewDrawing,
   coords: Coords,
 ): import("../types").NewDrawing {
-  // TV `_calculateATR`: mean high − low over all loaded bars, rounded to whole
-  // ticks (averageHL is an integer in ticks).
+  // Mean high − low over all loaded bars, rounded to whole ticks.
   const bars = coords.bars();
   const pip = coords.pipSize();
   const mean = bars.length > 0 ? bars.reduce((s, b) => s + (b.high - b.low), 0) / bars.length : 0;
@@ -268,7 +267,7 @@ export function enrichGhostFeed(
 }
 
 /** Offset a curve's auto-derived control point(s) perpendicular to the chord
- *  in screen space (TV: 0.15 x chord length). */
+ *  in screen space (0.15 x chord length). */
 export function enrichCurvePlacement(
   placed: import("../types").NewDrawing,
   coords: Coords,
@@ -300,8 +299,8 @@ export function enrichCurvePlacement(
   return placed;
 }
 
-/** Freeze a fresh trend-angle's readout (TV stores `angle` computed in SCREEN
- *  space and keeps it through zooms; only anchor drags re-derive it). */
+/** Freeze a fresh trend-angle's readout (`angle` is computed in SCREEN space
+ *  and kept through zooms; only anchor drags re-derive it). */
 export function enrichTrendAngle(
   placed: import("../types").NewDrawing,
   coords: Coords,
@@ -315,10 +314,9 @@ export function enrichTrendAngle(
   } as import("../types").NewDrawing;
 }
 
-/** Gann square (TV addPoint / setLastPoint `_correctPoint(1)`): p1's price =
- *  p0's price ± |bars| · ratio, keeping the cursor's side, with ratio = the
- *  price per bar that makes a screen square now (TV scaleRatio: bar spacing /
- *  pixels per price). Not on a log scale (TV). */
+/** Gann square: p1's price = p0's price ± |bars| · ratio, keeping the
+ *  cursor's side, with ratio = the price per bar that makes a screen square
+ *  now (bar spacing / pixels per price). Not on a log scale. */
 export function snapGannSquare<T extends { points: DataPoint[] }>(d: T, coords: Coords): T {
   const [p0, p1] = d.points;
   if (!p0 || !p1 || coords.isLog()) return d;
@@ -338,7 +336,7 @@ export function snapGannSquare<T extends { points: DataPoint[] }>(d: T, coords: 
 }
 
 /** A finished placement: the clicked points -> the new drawing with the data
- *  TV computes at placement (position box, curve controls, Gann square,
+ *  computed at placement (position box, curve controls, Gann square,
  *  bar-pattern snapshot, trend angle, ghost-feed seed; polyline `closed`,
  *  font-icon glyph). `pane` = the pane size in px. */
 export function finishPlacement(
@@ -350,19 +348,19 @@ export function finishPlacement(
 ): import("../types").NewDrawing | null {
   let placed = buildNewDrawing(kind, pts);
   if (!placed) return null;
-  // Position tool (TV): one click creates the whole 1:1 box — stop = profit
+  // Position tool: one click creates the whole 1:1 box — stop = profit
   // = 20% of the visible price range, close point a span forward.
   if ((kind === "long-position" || kind === "short-position") && coords) placed = enrichPositionPlacement(placed, kind, coords, pane.w, pane.h);
-  // Curves (TV): the auto-derived control point(s) bow perpendicular to the
+  // Curves: the auto-derived control point(s) bow perpendicular to the
   // chord in screen space (0.15 x chord length).
   if ((kind === "curve" || kind === "double-curve") && coords) placed = enrichCurvePlacement(placed, coords);
-  // Gann square (TV addPoint / setLastPoint): a screen square at this zoom.
+  // Gann square: a screen square at this zoom.
   if (kind === "gann-square" && coords) placed = snapGannSquare(placed, coords);
-  // Copy tools (TV): bar-pattern freezes the covered bars.
+  // Copy tools: bar-pattern freezes the covered bars.
   if (kind === "bar-pattern" && coords) placed = enrichBarPattern(placed, coords, Math.max(1, pane.h));
-  // Trend-angle (TV): the readout angle freezes in screen space.
+  // Trend-angle: the readout angle freezes in screen space.
   if (kind === "trend-angle" && coords) placed = enrichTrendAngle(placed, coords);
-  // TV polyline `filled`: stored explicitly (false = open) so older saves can
+  // Polyline `closed`: stored explicitly (false = open) so older saves can
   // be told apart (see migrateDrawing).
   if (kind === "polyline" && opts.closed !== undefined) placed = { ...placed, closed: opts.closed } as typeof placed;
   // Ghost-feed (a copy tool): the seed + ATR-based amplitude freeze at commit.

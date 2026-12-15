@@ -14,14 +14,14 @@ import {
   FIB_WEDGE_TREND_LINE_DEFAULT, PITCHFORK_LEVEL_DEFAULTS, SPEED_ARC_LEVEL_DEFAULTS, SPEED_FAN_GRID_DEFAULT, SPEED_FAN_LEVEL_DEFAULTS,
   TREND_FIB_TIME_LEVEL_DEFAULTS, TREND_FIB_TIME_TREND_DEFAULT,
 } from "../specs";
-import { tvTextLayout } from "../kinds/tv-text";
+import { textLayout } from "../kinds/text-layout";
 import { fibCoeffText, fibLevelLabel, fibLevelText } from "../kinds/fib-labels";
 import { trendFibTimeLevels } from "../kinds/fib-time";
 import { FIB_CIRCLE_LEGACY_LEVELS, fibLevelGeom } from "../kinds/fib-levels";
 import { extendRay, speedFanGeometry } from "../kinds/speed-fan";
 import { spiralSamples } from "../kinds/hit-tests";
 import type { Scene, SceneItem } from "./types";
-import { textCrossesLine, tvTextItems } from "./text";
+import { textCrossesLine, textLayoutItems } from "./text";
 import { activeLevels, extendSeg, levelDash, levelFillOpacity, levelWidth } from "./levels";
 
 /** "0.618" without trailing zeros. */
@@ -39,15 +39,15 @@ function clipOf(name: string, polys: (Pt[] | null | undefined)[]): { items: Scen
   return ps.length ? { items: [{ t: "clip", name, polys: ps }], clip: name } : { items: [], clip: undefined };
 }
 
-/** TV fib "Trend line" (trendline: visible / colour / width / style). */
+/** Fib "Trend line" (`fibTrendLine`: visible / colour / width / style). */
 export function fibTrendLineItems(a: Pt, b: Pt, s: DrawingStyle, wedge = false): SceneItem[] {
   const tl = s.fibTrendLine ?? (wedge ? FIB_WEDGE_TREND_LINE_DEFAULT : FIB_TREND_LINE_DEFAULT);
   if (!tl.visible) return [];
   return [{ t: "line", a, b, stroke: tl.color, strokeWidth: tl.width, dash: dashFor({ ...s, lineStyle: tl.style }), cap: tl.style === "solid" ? "round" : "butt", inert: true }];
 }
 
-/** A horizontal fib level with its TV label (value / price) and level text;
- *  the line is cut behind both (TV exclusion path). */
+/** A horizontal fib level with its label (value / price) and level text;
+ *  the line is cut behind both. */
 export function fibHLevelItems(
   name: string,
   lvl: LevelDef,
@@ -71,8 +71,8 @@ export function fibHLevelItems(
     { t: "hit", a: { x: left, y }, b: { x: right, y }, width: 10 },
     ...cut.items,
     { t: "line", a: { x: left, y }, b: { x: right, y }, stroke: lvl.color, strokeWidth: levelWidth(lvl, s), dash: levelDash(lvl, s), clip: cut.clip },
-    ...(label ? [tvTextItems(label, lvl.color)] : []),
-    ...(lvText ? [tvTextItems(lvText, lvl.color)] : []),
+    ...(label ? [textLayoutItems(label, lvl.color)] : []),
+    ...(lvText ? [textLayoutItems(lvText, lvl.color)] : []),
   ];
 }
 
@@ -130,7 +130,7 @@ export function sceneFib(d: Drawing, pts: Pt[], selected: boolean, w: number, s:
   return [
     ...hBands(levels, yOf, left, right, levelFillOpacity(s)),
     ...levels.flatMap((lvl, i) => fibHLevelItems(`l${i}`, lvl, yOf(lvl.coeff), left, right, priceOf(lvl.coeff), digits, s, w, coords)),
-    // TV draws the trend line after the levels, before the labels.
+    // The trend line is drawn after the levels, before the labels.
     ...fibTrendLineItems(a, b, s),
     ...anchorsIf(selected, pts),
   ];
@@ -148,7 +148,7 @@ export function sceneFibExtension(d: Drawing, pts: Pt[], selected: boolean, w: n
   return [
     ...hBands(levels, yOf, left, right, levelFillOpacity(s)),
     ...levels.flatMap((lvl, i) => fibHLevelItems(`l${i}`, lvl, yOf(lvl.coeff), left, right, priceOf(lvl.coeff), digits, s, w, coords)),
-    // TV trend line: the measured move and the projection leg.
+    // Trend line: the measured move and the projection leg.
     ...fibTrendLineItems(pts[0], pts[1], s),
     ...fibTrendLineItems(pts[1], pts[2], s),
     ...anchorsIf(selected, pts),
@@ -163,8 +163,8 @@ export function sceneFibChannel(d: Drawing, pts: Pt[], selected: boolean, s: Dra
   const [a, b, c] = pts;
   const nx = c.x - a.x;
   const ny = c.y - a.y;
-  // TV extendLeft / extendRight: the level lines (and fills) to the pane
-  // edges; labels keep the level ends.
+  // `extendLeft` / `extendRight`: the level lines (and fills) run to the
+  // pane edges; labels keep the level ends.
   const big = (w + h) * 2;
   const at = (coeff: number) => ({ l: { x: a.x + nx * coeff, y: a.y + ny * coeff }, r: { x: b.x + nx * coeff, y: b.y + ny * coeff } });
   const atX = (coeff: number) => {
@@ -175,7 +175,7 @@ export function sceneFibChannel(d: Drawing, pts: Pt[], selected: boolean, s: Dra
   const fillO = levelFillOpacity(s);
   const digits = digitsOf(coords);
   const priceAt = (coeff: number, y: number) => coords?.yToPrice(y) ?? d.points[0].price + (d.points[2].price - d.points[0].price) * coeff;
-  // TV fib channel labels: value (numbers or percents, 2 decimals) + " (price)"
+  // Fib channel labels: value (numbers or percents, 2 decimals) + " (price)"
   // at the level's p0 end (Left: box ending 4px before it; Right: the p1 end,
   // starting 4px after it; Center: the middle). Factory 12px, left / middle.
   const labelFor = (lvl: LevelDef, seg: { l: Pt; r: Pt }) => {
@@ -197,7 +197,7 @@ export function sceneFibChannel(d: Drawing, pts: Pt[], selected: boolean, s: Dra
     });
     const horz = s.horzLabelsAlign ?? "left";
     const pt = horz === "left" ? seg.l : horz === "right" ? seg.r : { x: (seg.l.x + seg.r.x) / 2, y: (seg.l.y + seg.r.y) / 2 };
-    return tvTextLayout({ x: pt.x, y: pt.y, text, fs: s.labelFontSize ?? 12, vert: s.vertLabelsAlign ?? "middle", horz: horz === "left" ? "right" : horz === "right" ? "left" : "center", offsetX: 4 });
+    return textLayout({ x: pt.x, y: pt.y, text, fs: s.labelFontSize ?? 12, vert: s.vertLabelsAlign ?? "middle", horz: horz === "left" ? "right" : horz === "right" ? "left" : "center", offsetX: 4 });
   };
   const items: SceneItem[] = [];
   if (fillO > 0) {
@@ -214,24 +214,24 @@ export function sceneFibChannel(d: Drawing, pts: Pt[], selected: boolean, s: Dra
     const cut = clipOf(`l${i}`, [label ? label.poly : null]);
     items.push({ t: "hit", a: seg.l, b: seg.r, width: 12 }, ...cut.items);
     items.push({ t: "line", a: segX.l, b: segX.r, stroke: lvl.color, strokeWidth: levelWidth(lvl, s), dash: levelDash(lvl, s), clip: cut.clip });
-    if (label) items.push(tvTextItems(label, lvl.color));
+    if (label) items.push(textLayoutItems(label, lvl.color));
   });
   items.push(...anchorsIf(selected, pts));
   return items;
 }
 
 /** Vertical fib level line with its label (time zone family). */
-function vLevelItems(name: string, lvl: LevelDef, x: number, h: number, s: DrawingStyle, label: ReturnType<typeof tvTextLayout> | null, cutPoly: Pt[] | null): SceneItem[] {
+function vLevelItems(name: string, lvl: LevelDef, x: number, h: number, s: DrawingStyle, label: ReturnType<typeof textLayout> | null, cutPoly: Pt[] | null): SceneItem[] {
   const cut = clipOf(name, [cutPoly]);
   return [
     { t: "hit", a: { x, y: 0 }, b: { x, y: h }, width: 8 },
     ...cut.items,
     { t: "line", a: { x, y: 0 }, b: { x, y: h }, stroke: lvl.color, strokeWidth: levelWidth(lvl, s), dash: levelDash(lvl, s), clip: cut.clip },
-    ...(label ? [tvTextItems(label, lvl.color)] : []),
+    ...(label ? [textLayoutItems(label, lvl.color)] : []),
   ];
 }
 
-/** Trend-based fib time (TV): dashed trend lines p0-p1-p2, one vertical line
+/** Trend-based fib time: dashed trend lines p0-p1-p2, one vertical line
  *  per visible level at bar(p2) + coeff · (bar(p1) − bar(p0)), full-height
  *  fills (later level colour), fib time zone labels; a Center label cuts the
  *  line. */
@@ -245,7 +245,7 @@ export function sceneTrendBasedFibTime(d: Drawing, pts: Pt[], selected: boolean,
   const horzS = s.horzLabelsAlign ?? "right";
   const horz = horzS === "left" ? "right" : horzS === "right" ? "left" : "center";
   const labelAt = (x: number, coeff: number) =>
-    s.showLabels === false ? null : tvTextLayout({ x, y: vert === "top" ? 0 : vert === "middle" ? 0.5 * h : h, text: shortText(coeff), fs: 12, vert, horz, offsetX: 2 });
+    s.showLabels === false ? null : textLayout({ x, y: vert === "top" ? 0 : vert === "middle" ? 0.5 * h : h, text: shortText(coeff), fs: 12, vert, horz, offsetX: 2 });
   const items: SceneItem[] = [];
   if (tl.visible) {
     items.push({ t: "line", a, b, stroke: tl.color, strokeWidth: tl.width, dash: tlDash });
@@ -265,7 +265,7 @@ export function sceneTrendBasedFibTime(d: Drawing, pts: Pt[], selected: boolean,
   return items;
 }
 
-/** Fib time zone (TV): vertical level lines at p0 + coeff·(p1 − p0) in x,
+/** Fib time zone: vertical level lines at p0 + coeff·(p1 − p0) in x,
  *  labels (level number, 12px, 2px from the line, pane top / middle /
  *  bottom, horizontal side inverted), a Middle label cuts the line. */
 export function sceneFibTimeZone(pts: Pt[], selected: boolean, h: number, s: DrawingStyle): Scene {
@@ -274,11 +274,11 @@ export function sceneFibTimeZone(pts: Pt[], selected: boolean, h: number, s: Dra
   const horzS = s.horzLabelsAlign ?? "right";
   const horz = horzS === "left" ? "right" : horzS === "right" ? "left" : "center";
   const labelAt = (x: number, coeff: number) =>
-    s.showLabels === false ? null : tvTextLayout({ x, y: vert === "top" ? 0 : vert === "middle" ? 0.5 * h : h, text: shortText(coeff), fs: 12, vert, horz, offsetX: 2 });
+    s.showLabels === false ? null : textLayout({ x, y: vert === "top" ? 0 : vert === "middle" ? 0.5 * h : h, text: shortText(coeff), fs: 12, vert, horz, offsetX: 2 });
   const unit = b.x - a.x;
   const levels = activeLevels(s, FIB_TIMEZONE_LEVEL_DEFAULTS);
   const fillO = levelFillOpacity(s);
-  // anchor connector (TV trendline: #808080 dashed 1px)
+  // anchor connector (trend line: #808080 dashed 1px)
   const items: SceneItem[] = [{ t: "line", a, b, stroke: "#808080", strokeWidth: 1, dash: "6 4" }];
   if (fillO > 0) {
     levels.slice(1).forEach((hi, i) => {
@@ -296,9 +296,9 @@ export function sceneFibTimeZone(pts: Pt[], selected: boolean, h: number, s: Dra
   return items;
 }
 
-/** Fib circles (TV line-tool-fib-circles): axis-aligned ellipses centred on
- *  the p0-p1 midpoint, half-axes 0.5·|dx|·coeff × 0.5·|dy|·coeff, ring
- *  fills, the value label at each ellipse bottom, dashed trend line. */
+/** Fib circles: axis-aligned ellipses centred on the p0-p1 midpoint,
+ *  half-axes 0.5·|dx|·coeff × 0.5·|dy|·coeff, ring fills, the value label at
+ *  each ellipse bottom, dashed trend line. */
 export function sceneFibCircles(d: Drawing, pts: Pt[], selected: boolean, s: DrawingStyle): Scene {
   const [a, b] = pts;
   if (d.fmt !== 2) {
@@ -323,17 +323,17 @@ export function sceneFibCircles(d: Drawing, pts: Pt[], selected: boolean, s: Dra
     levels.forEach((lvl, i) => items.push({ t: "path", d: ell(lvl.coeff) + (i > 0 ? " " + ell(levels[i - 1].coeff) : ""), fill: lvl.color, fillOpacity: fillO, fillRule: "evenodd", stroke: "none", inert: true }));
   }
   for (const lvl of levels) {
-    // TV: the value label at the ellipse bottom, Left / Middle (box ending
-    // 4px before the point); "Levels" / "Coeffs as percents".
+    // The value label at the ellipse bottom, Left / Middle (box ending 4px
+    // before the point); "Levels" / "Coeffs as percents".
     const l = s.showCoeffs !== false ? fibLevelLabel({ text: fibCoeffText(lvl.coeff, !!s.fibLevelsAsPercents), y: cy + hy * lvl.coeff, left: cx, right: cx, extendLeft: false, extendRight: false, paneW: 0, horz: "left", vert: "middle", fs: 12 }) : null;
     items.push({ t: "ellipse", cx, cy, rx: hx * lvl.coeff, ry: hy * lvl.coeff, fill: "none", stroke: lvl.color, strokeWidth: levelWidth(lvl, s), dash: levelDash(lvl, s) });
-    if (l) items.push(tvTextItems(l, lvl.color));
+    if (l) items.push(textLayoutItems(l, lvl.color));
   }
   items.push(...fibTrendLineItems(a, b, s), ...anchorsIf(selected, pts));
   return items;
 }
 
-/** Fib speed resistance fan (TV): price / time level grid inside the p0-p1
+/** Fib speed resistance fan: price / time level grid inside the p0-p1
  *  box, coefficient labels per side, rays from p0 through each level
  *  (extended), fills between neighbouring rays in the second ray's colour. */
 export function sceneFibSpeedFan(d: Drawing, pts: Pt[], selected: boolean, w: number, h: number, s: DrawingStyle, coords: Coords | null): Scene {
@@ -348,20 +348,20 @@ export function sceneFibSpeedFan(d: Drawing, pts: Pt[], selected: boolean, w: nu
   const grid = s.fanGrid ?? SPEED_FAN_GRID_DEFAULT;
   const gridDash = dashFor({ ...s, lineStyle: grid.style, width: grid.width });
   const lab = (x: number, y: number, coeff: number, vert: "top" | "middle" | "bottom", horz: "left" | "center" | "right", ox: number, oy: number) =>
-    tvTextLayout({ x, y, text: fmtCoeff(coeff), fs: 12, vert, horz, offsetX: ox, offsetY: oy });
+    textLayout({ x, y, text: fmtCoeff(coeff), fs: 12, vert, horz, offsetX: ox, offsetY: oy });
   const items: SceneItem[] = [];
   if (fillO > 0) {
     for (const band of [...wedges(hRays), ...wedges(vRays)]) items.push({ t: "polygon", pts: band.pts, fill: band.color, fillOpacity: fillO, stroke: "none", inert: true });
   }
   for (const l of g.h) {
     if (grid.visible) items.push({ t: "line", a: { x: left, y: l.y }, b: { x: right, y: l.y }, stroke: grid.color, strokeWidth: grid.width, dash: gridDash, inert: true });
-    if (s.showLeftLabels !== false) items.push(tvTextItems(lab(left, l.y, l.coeff, "middle", "right", 5, 0), l.color));
-    if (s.showRightLabels !== false) items.push(tvTextItems(lab(right, l.y, l.coeff, "middle", "left", 5, 0), l.color));
+    if (s.showLeftLabels !== false) items.push(textLayoutItems(lab(left, l.y, l.coeff, "middle", "right", 5, 0), l.color));
+    if (s.showRightLabels !== false) items.push(textLayoutItems(lab(right, l.y, l.coeff, "middle", "left", 5, 0), l.color));
   }
   for (const l of g.v) {
     if (grid.visible) items.push({ t: "line", a: { x: l.x, y: top }, b: { x: l.x, y: bottom }, stroke: grid.color, strokeWidth: grid.width, dash: gridDash, inert: true });
-    if (s.showTopLabels !== false) items.push(tvTextItems(lab(l.x, top, l.coeff, "bottom", "center", 0, 5), l.color));
-    if (s.showBottomLabels !== false) items.push(tvTextItems(lab(l.x, bottom, l.coeff, "top", "center", 0, 5), l.color));
+    if (s.showTopLabels !== false) items.push(textLayoutItems(lab(l.x, top, l.coeff, "bottom", "center", 0, 5), l.color));
+    if (s.showBottomLabels !== false) items.push(textLayoutItems(lab(l.x, bottom, l.coeff, "top", "center", 0, 5), l.color));
   }
   for (const r of [...hRays, ...vRays]) {
     items.push({ t: "hit", a, b: r.far, width: HIT_TOLERANCE * 2 });
@@ -371,9 +371,9 @@ export function sceneFibSpeedFan(d: Drawing, pts: Pt[], selected: boolean, w: nu
   return items;
 }
 
-/** Fib speed resistance arcs (TV module 49463): half circles (full circles
- *  with fullCircles) of radius coeff·|p0p1| round p0, bulging toward p1;
- *  fills between arcs; the value label at the arc apex; the trend line. */
+/** Fib speed resistance arcs: half circles (full circles with `fullCircles`)
+ *  of radius coeff·|p0p1| round p0, bulging toward p1; fills between arcs;
+ *  the value label at the arc apex; the trend line. */
 export function sceneFibSpeedArcs(pts: Pt[], selected: boolean, s: DrawingStyle): Scene {
   const [c, edge] = pts;
   const unit = Math.hypot(edge.x - c.x, edge.y - c.y);
@@ -405,7 +405,7 @@ export function sceneFibSpeedArcs(pts: Pt[], selected: boolean, s: DrawingStyle)
       items.push({ t: "path", d: arc(r), fill: "none", stroke: lvl.color, strokeWidth: levelWidth(lvl, s), dash: levelDash(lvl, s) ?? dash });
       if (s.showCoeffs !== false) {
         const l = fibLevelLabel({ text: fibCoeffText(lvl.coeff, false), y: c.y + dir * r, left: c.x, right: c.x, extendLeft: false, extendRight: false, paneW: 0, horz: "left", vert: "middle", fs: 12 });
-        if (l) items.push(tvTextItems(l, lvl.color));
+        if (l) items.push(textLayoutItems(l, lvl.color));
       }
     }
     items.push(...fibTrendLineItems(c, edge, s));
@@ -414,8 +414,8 @@ export function sceneFibSpeedArcs(pts: Pt[], selected: boolean, s: DrawingStyle)
   return items;
 }
 
-/** Fib spiral (TV): radius grows one Fibonacci number per quarter turn,
- *  through p1 after one turn, 2.5 turns; connector p0→p1 extended right. */
+/** Fib spiral: radius grows one Fibonacci number per quarter turn, through
+ *  p1 after one turn, 2.5 turns; connector p0→p1 extended right. */
 export function sceneFibSpiral(pts: Pt[], selected: boolean, w: number, h: number, s: DrawingStyle): Scene {
   const [a, b] = pts;
   const samples = spiralSamples(a, b, !!s.counterclockwise);
@@ -436,9 +436,9 @@ export function sceneFibSpiral(pts: Pt[], selected: boolean, w: number, h: numbe
   ];
 }
 
-/** Fib wedge (TV): p0 = apex, p0→p1 / p0→p2 the edges (the second clamped
- *  to the first's length); level arcs at radius coeff·edge length between
- *  the edge angles, fills between them, the edges as the trend line. */
+/** Fib wedge: p0 = apex, p0→p1 / p0→p2 the edges (the second clamped to the
+ *  first's length); level arcs at radius coeff·edge length between the edge
+ *  angles, fills between them, the edges as the trend line. */
 export function sceneFibWedge(pts: Pt[], selected: boolean, s: DrawingStyle): Scene {
   const [p0, p1, p2raw] = pts;
   const len1 = Math.hypot(p1.x - p0.x, p1.y - p0.y);
@@ -472,7 +472,7 @@ export function sceneFibWedge(pts: Pt[], selected: boolean, s: DrawingStyle): Sc
       items.push({ t: "polygon", pts: [...outer, ...inner], fill: hi.color, fillOpacity: fillO, stroke: "none", inert: true });
     });
   }
-  // TV fib wedge: the two edges are its "Trend line".
+  // Fib wedge: the two edges are its "Trend line".
   items.push(...fibTrendLineItems(p0, p1, s, true), ...fibTrendLineItems(p0, p2, s, true));
   for (const lvl of levels) {
     const r = len1 * lvl.coeff;
@@ -486,7 +486,7 @@ export function sceneFibWedge(pts: Pt[], selected: boolean, s: DrawingStyle): Sc
   return items;
 }
 
-/** Pitchfan (TV): rays from p0 through the median point and mid ± half·coeff
+/** Pitchfan: rays from p0 through the median point and mid ± half·coeff
  *  for each visible level, fills between neighbouring rays. The median and
  *  the p1-p2 side use the median line (drawing colour / width / style), each
  *  level ray its own colour / width / style. */

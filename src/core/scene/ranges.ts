@@ -2,13 +2,11 @@
  * Range tools as scenes (moved from OpenTrader DrawingsOverlay, port phase
  * 2): price range, date range, date and price range.
  *
- * TV line-tool-price-range / line-tool-date-range pane views (read live from
- * TV 3.4.1 on 24/09/2026). Shared label box (RangeToolsConstants): font 12,
- * text #ffffff on #2E2E2E, corner radius 4, padding horz = fs·0.4 + fs/3 /
- * vert = fs·0.2 + fs/3, line spacing 8, shadow rgba(0,0,0,0.4) blur 4 offset
- * 1; centre placed by calculateLabelPosition (10px past the moving end,
- * flipped / clamped to stay inside the pane). Arrow on the distance line (TV
- * getArrowPoints): open V, 5·lineWidth back and to each side, only when the
+ * Shared label box: font 12, text #ffffff on #2E2E2E, corner radius 4,
+ * padding horz = fs·0.4 + fs/3 / vert = fs·0.2 + fs/3, line spacing 8, shadow
+ * rgba(0,0,0,0.4) blur 4 offset 1; centre placed by rangeLabelY (10px past
+ * the moving end, flipped / clamped to stay inside the pane). Arrow on the
+ * distance line: open V, 5·lineWidth back and to each side, only when the
  * line is ≥ 15·lineWidth.
  */
 import { timeToSec, type Pt } from "../_shared";
@@ -18,13 +16,13 @@ import { percentText, shortText } from "../numbers";
 import type { Drawing, DrawingStyle } from "../types";
 import { barsBetween } from "../kinds/data-series";
 import type { Scene, SceneItem, Shadow } from "./types";
-import { labelBoxPolygon, measureText, signedFixed, textCrossesLine, tvTimeSpan, tvVolume } from "./text";
+import { labelBoxPolygon, measureText, signedFixed, textCrossesLine, timeSpanText, shortVolume } from "./text";
 import { rangeArrowPath } from "./lines";
 
 const RANGE_LABEL_BG = "#2e2e2e";
 const RANGE_LABEL_SHADOW: Shadow = { dx: 0, dy: 1, blur: 4, color: "rgba(0,0,0,0.4)" };
 
-/** TV calculateLabelPosition: label centre y for a box of `lh` height. */
+/** Label centre y for a box of `lh` height. */
 function rangeLabelY(a: Pt, b: Pt, lh: number, paneH: number): number {
   const r = lh / 2;
   const off = 10 + r;
@@ -51,10 +49,10 @@ function rangeLabelY(a: Pt, b: Pt, lh: number, paneH: number): number {
   return y;
 }
 
-/** TV range label text (line-range-tools): the price part (change, " (x%)",
- *  pips, each by its Stats flag) on the first line, then "N bars, span" and
- *  "Vol x"; factory all on. Each default string passes through formatLabel
- *  before the box is measured. */
+/** Range label text: the price part (change, " (x%)", pips, each by its Stats
+ *  flag) on the first line, then "N bars, span" and "Vol x"; factory all on.
+ *  Each default string passes through formatLabel before the box is
+ *  measured. */
 export function rangeLabelLines(d: Drawing, s: DrawingStyle, coords: Coords | null, withPrice: boolean, withDate: boolean): string[] {
   const on = (v: boolean | undefined) => v !== false;
   const out: string[] = [];
@@ -103,7 +101,7 @@ export function rangeLabelLines(d: Drawing, s: DrawingStyle, coords: Coords | nu
     }
     if (f && t0 != null && t1 != null) {
       const seconds = t1 - t0;
-      const span = tvTimeSpan(seconds);
+      const span = timeSpanText(seconds);
       bits.push({ kind: "span", part: labelPart(coords, { id: "time-span", text: span, seconds }) });
     }
     if (bits.length) {
@@ -130,7 +128,7 @@ export function rangeLabelLines(d: Drawing, s: DrawingStyle, coords: Coords | nu
         }
       }
       if (any) {
-        const volText = `Vol ${tvVolume(vol)}`;
+        const volText = `Vol ${shortVolume(vol)}`;
         const part = labelPart(coords, { id: "volume", text: volText, volume: vol });
         row(part.text, [part]);
       }
@@ -139,7 +137,7 @@ export function rangeLabelLines(d: Drawing, s: DrawingStyle, coords: Coords | nu
   return out;
 }
 
-/** The range label box (TV fillLabelBackground: the box + shadow; off = the
+/** The range label box (`fillLabelBackground`: the box + shadow; off = the
  *  text only). */
 function rangeLabelItems(cx: number, a: Pt, b: Pt, paneH: number, lines: string[], s: DrawingStyle): SceneItem[] {
   if (!lines.length) return [];
@@ -160,10 +158,9 @@ function rangeLabelItems(cx: number, a: Pt, b: Pt, paneH: number, lines: string[
   return [{ t: "group", inert: true, items }];
 }
 
-/** Range tools custom text (TV DateAndPriceRangeBasePaneView
- *  `_updateCustomTextRenderer`): centred on the box centre (x = middle of
- *  P0 / P1, y = round((P0.y + P1.y) / 2)), default box padding fs/3, own
- *  colour / size / bold / italic (factory #2962FF, 12px). */
+/** Range tools custom text: centred on the box centre (x = middle of P0 / P1,
+ *  y = round((P0.y + P1.y) / 2)), default box padding fs/3, own colour /
+ *  size / bold / italic (factory #2962FF, 12px). */
 function rangeCustomTextGeom(a: Pt, b: Pt, s: DrawingStyle) {
   const text = s.text ?? "";
   if (text === "") return null;
@@ -174,9 +171,9 @@ function rangeCustomTextGeom(a: Pt, b: Pt, s: DrawingStyle) {
   return { x: (a.x + b.x) / 2, cy, top: cy - (lines.length * lineH) / 2, lines, lineH, fs };
 }
 
-/** Range tools cut (TV `_updateCustomTextRenderer`): the distance lines and
- *  their arrows lose the custom text box (padding fs/3) when the text
- *  crosses them. Returns the clip item (if any) and its name. */
+/** Range tools cut: the distance lines and their arrows lose the custom text
+ *  box (padding fs/3) when the text crosses them. Returns the clip item (if
+ *  any) and its name. */
 function rangeTextCut(a: Pt, b: Pt, s: DrawingStyle): { items: SceneItem[]; clip: string | undefined } {
   const g = rangeCustomTextGeom(a, b, s);
   if (!g || !textCrossesLine(g.lines)) return { items: [], clip: undefined };
@@ -246,12 +243,12 @@ export function scenePriceRange(d: Drawing, pts: Pt[], selected: boolean, w: num
 export function sceneDateRange(d: Drawing, pts: Pt[], selected: boolean, h: number, s: DrawingStyle, coords: Coords | null): Scene {
   if (d.kind !== "date-range") return [];
   const [a, b] = pts;
-  // TV extendTop / extendBottom: the box and both borders to the pane edge.
+  // `extendTop` / `extendBottom`: the box and both borders to the pane edge.
   const top = s.extendTop ? 0 : Math.min(a.y, b.y);
   const bottom = s.extendBottom ? h : Math.max(a.y, b.y);
   const midY = Math.round((a.y + b.y) / 2);
-  // Label: "{n} bars, {span}" then "Vol {volume}" (TV showBarsRange /
-  // showDateTimeRange / showVolume, all on by default).
+  // Label: "{n} bars, {span}" then "Vol {volume}" (`showBarsRange` /
+  // `showDateTimeRange` / `showVolume`, all on by default).
   const lines = rangeLabelLines(d, s, coords, false, true);
   const distance: SceneItem[] = [edge({ x: a.x, y: midY }, { x: b.x, y: midY }, s)];
   if (Math.abs(b.x - a.x) >= 15 * s.width) distance.push(arrow({ x: a.x, y: midY }, { x: b.x, y: midY }, s));
@@ -265,16 +262,16 @@ export function sceneDateRange(d: Drawing, pts: Pt[], selected: boolean, h: numb
 
 export function sceneDateAndPriceRange(d: Drawing, pts: Pt[], selected: boolean, h: number, s: DrawingStyle, coords: Coords | null): Scene {
   if (d.kind !== "date-and-price-range") return [];
-  // TV line-tool-date-and-price-range pane view: filled P0-P1 box (border
-  // only with drawBorder, off by default), a horizontal and a vertical
-  // distance line through the middle, each with an arrow at the P1 end when
-  // ≥ 25·lineWidth long, and the range label (price line, then "bars, span",
-  // then "Vol") placed like the other range tools.
+  // Date and price range: filled P0-P1 box (border only with `drawBorder`,
+  // off by default), a horizontal and a vertical distance line through the
+  // middle, each with an arrow at the P1 end when ≥ 25·lineWidth long, and
+  // the range label (price line, then "bars, span", then "Vol") placed like
+  // the other range tools.
   const [a, b] = pts;
   const midY = Math.round((a.y + b.y) / 2);
   const midX = Math.round((a.x + b.x) / 2);
   const lines = rangeLabelLines(d, s, coords, true, true);
-  // TV drawBorder: the box border (borderColor, borderWidth); the distance
+  // `drawBorder`: the box border (borderColor, borderWidth); the distance
   // lines then start borderWidth / 2 inside it.
   const bw = s.drawBorder ? s.borderWidth ?? 1 : 0;
   const o = bw / 2;

@@ -1,7 +1,6 @@
 /*
- * Gann square / Gann square fixed geometry (TV LineToolGannComplex, module
- * 884210, and LineToolGannFixed, module 86825, read live 25/09/2026), shared
- * by the overlay renderer and the hit test.
+ * Gann square / Gann square fixed geometry, shared by the overlay renderer
+ * and the hit test.
  *
  * Box: Gann square = p0 → p1 (start / end swapped when Reverse is on); Gann
  * square fixed = p0 → p0 + 5·|p0p1| on both axes, towards p1's quadrant
@@ -9,10 +8,10 @@
  * Levels: vertical + horizontal lines at index / 5 of the box.
  * Fans: from the start to (end.x, start.y + y/x·dy) when x > y, else to
  * (start.x + x/y·dx, end.y).
- * Arcs (TV GannArcRenderer): quarter ellipse around the start in the end's
- * quadrant, the unit circle scaled by the box ratio dy/dx; radius from the
- * point (x/5, y/5) of the box; clipped to the box; the fill runs from the
- * previous visible arc to this one.
+ * Arcs: quarter ellipse around the start in the end's quadrant, the unit
+ * circle scaled by the box ratio dy/dx; radius from the point (x/5, y/5) of
+ * the box; clipped to the box; the fill runs from the previous visible arc to
+ * this one.
  */
 import type { Drawing, GannLine, GannRatioLine } from "../types";
 import type { Pt } from "../_shared";
@@ -70,7 +69,7 @@ export function gannArcs(f: GannFrame, arcs: GannRatioLine[]) {
 }
 
 /** SVG paths of one arc: the quarter ellipse stroke and the fill band from
- *  the previous radius (TV draws both inside the box clip). */
+ *  the previous radius (both are drawn inside the box clip). */
 export function gannArcPaths(f: GannFrame, r: number, prev: number): { stroke: string; fill: string } {
   const sx = f.dx < 0 ? -1 : 1;
   const sy = f.dy < 0 ? -1 : 1;

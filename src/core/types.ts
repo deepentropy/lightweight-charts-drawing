@@ -16,39 +16,37 @@ export type DrawingStyle = {
   color: string;
   width: number;
   lineStyle: LineStyle;
-  /** Colour for text labels (price/time labels, on-line text). Mirrors TV's
-   *  `textColor`. Optional so existing drawings & non-text kinds are
-   *  unaffected; renderers fall back to `color` when unset. */
+  /** Colour for text labels (price/time labels, on-line text). Optional so
+   *  existing drawings & non-text kinds are unaffected; renderers fall back to
+   *  `color` when unset. */
   textColor?: string;
-  /** Extend the line past p1/p2 to the pane edge. Mirrors TV `extendLeft`/
-   *  `extendRight`. Ray defaults to right-only, extended-line to both; when a
-   *  flag is unset the renderer uses the kind's intrinsic default (renderKind). */
+  /** Extend the line past p1/p2 to the pane edge. Ray defaults to right-only,
+   *  extended-line to both; when a flag is unset the renderer uses the kind's
+   *  intrinsic default. */
   extendLeft?: boolean;
   extendRight?: boolean;
 
   // ── Line-family visuals (trend-line / ray / extended-line / info-line /
   //    trend-angle). All optional + default-off so existing drawings and other
-  //    kinds are unaffected. Names mirror the captured TV `LineTool*` state. ──
-  /** Small filled dot at the segment midpoint. TV `showMiddlePoint`. */
+  //    kinds are unaffected. ──
+  /** Small filled dot at the segment midpoint. */
   showMiddlePoint?: boolean;
-  /** Endpoint caps: 0 = none, 1 = arrowhead. TV `leftEnd` / `rightEnd`. */
+  /** Endpoint caps: 0 = none, 1 = arrowhead. */
   leftEnd?: number;
   rightEnd?: number;
-  /** On-line text label + its font styling. TV `text`/`fontsize`/`bold`/
-   *  `italic`. Empty text renders nothing. */
+  /** On-line text label + its font styling. Empty text renders nothing. */
   text?: string;
   fontSize?: number;
   bold?: boolean;
   italic?: boolean;
-  /** Label anchor. TV `horzLabelsAlign` / `vertLabelsAlign`. */
+  /** Label anchor. */
   horzLabelsAlign?: "left" | "center" | "right";
   vertLabelsAlign?: "top" | "middle" | "bottom";
   /** Floating stats badge near the midpoint (price/percent/pips · bars/
-   *  duration/distance · angle), each row gated by a granular flag. TV
-   *  `alwaysShowStats` + the `show*` flags. */
+   *  duration/distance · angle), each row gated by a granular `show*` flag. */
   showStats?: boolean;
-  /** TV statsPosition: 0 Left (p0), 1 Center (middle), 2 Right (p1), 3 Auto
-   *  (middle, kept in the pane and off the line). Unset = the TV factory
+  /** Stats badge position: 0 Left (p0), 1 Center (middle), 2 Right (p1), 3 Auto
+   *  (middle, kept in the pane and off the line). Unset = the factory
    *  value of the kind (info line 1, other line tools 2). */
   statsPosition?: 0 | 1 | 2 | 3;
   showPriceRange?: boolean;
@@ -59,7 +57,7 @@ export type DrawingStyle = {
   showDistance?: boolean;
   showAngle?: boolean;
 
-  /** Fib level tools (TV): level texts on / their alignment (retracement,
+  /** Fib level tools: level texts on / their alignment (retracement,
    *  extension; factory on, centre / middle), full circles (speed arcs),
    *  counterclockwise (spiral), pitchfork lines extended backwards
    *  (extendLines). */
@@ -69,7 +67,7 @@ export type DrawingStyle = {
   fullCircles?: boolean;
   counterclockwise?: boolean;
   extendLines?: boolean;
-  /** Range tools (TV): extend top / bottom (date range), volume stat,
+  /** Range tools: extend top / bottom (date range), volume stat,
    *  label background (fillLabelBackground / labelBackgroundColor), border
    *  width (date and price range border). */
   extendTop?: boolean;
@@ -78,131 +76,129 @@ export type DrawingStyle = {
   fillLabelBackground?: boolean;
   labelBackgroundColor?: string;
   borderWidth?: number;
-  /** Text tools (TV drawBorder / wordWrap / wordWrapWidth): a border around
-   *  the text box, and wrapping at a fixed width (text, callout). */
+  /** Text tools: a border around the text box, and wrapping at a fixed width
+   *  (text, callout). */
   drawBorder?: boolean;
   wordWrap?: boolean;
   wordWrapWidth?: number;
-  /** Signpost (TV showImage / plateColor / position): the emoji pin and its
-   *  colour; `signpostPosition` = the label's vertical place in the pane in
-   *  percent (TV `position`, factory 50). */
+  /** Signpost: the emoji pin and its colour; `signpostPosition` = the label's
+   *  vertical place in the pane in percent (factory 50). */
   showImage?: boolean;
   plateColor?: string;
   signpostPosition?: number;
-  /** Vertical line "Extend" (extendLine, factory on): the line runs
-   *  through every pane of the chart; off = its own pane only. */
+  /** Vertical line "Extend" (factory on): the line runs through every pane
+   *  of the chart; off = its own pane only. */
   extendLine?: boolean;
-  /** TV vertical line text orientation (factory vertical). */
+  /** Vertical line text orientation (factory vertical). */
   textOrientation?: "vertical" | "horizontal";
-  /** TV Elliott waves "Wave" (showWave, factory on): the wave lines; off =
-   *  the labels only. */
+  /** Elliott waves "Wave" (factory on): the wave lines; off = the labels
+   *  only. */
   showWave?: boolean;
 
   // ── Axis labels ───────────────────────────────────────────────────────────
   /** Right-axis price pill at each endpoint (rendered via the chart's price
-   *  scale, not SVG). TV `showPriceLabels`. */
+   *  scale, not SVG). */
   showPriceLabels?: boolean;
-  /** Time-axis label at the foot of a vertical-line / cross-line. TV `showTime`. */
+  /** Time-axis label at the foot of a vertical-line / cross-line. */
   showTime?: boolean;
 
   // ── Shape interior fill (rectangle / circle / ellipse / triangle / rotated-
-  //    rectangle). Maps TV `fillBackground` / `backgroundColor` /
+  //    rectangle): `fillBackground` / `backgroundColor` /
   //    `transparency`. When absent the renderer falls back to the legacy
   //    translucent stroke-colour fill (see _shared.ts `fillStyle`). ──────────
-  /** Whether the shape interior is filled. TV `fillBackground`. */
+  /** Whether the shape interior is filled. */
   fillBackground?: boolean;
-  /** Fill colour, independent of the stroke `color`. TV `backgroundColor`.
-   *  Falls back to `color` when unset. */
+  /** Fill colour, independent of the stroke `color`. Falls back to `color`
+   *  when unset. */
   backgroundColor?: string;
-  /** Fill transparency on TV's 0-100 scale (higher = more transparent).
+  /** Fill transparency on the 0-100 scale (higher = more transparent).
    *  Rendered opacity = (100 - transparency) / 100. Unset → legacy 0.08. */
   transparency?: number;
 
   // ── Per-level model (fib retracement/extension/channel, pitchfork family,
-  //    gann fan). Mirrors TV's `level1..levelN` state: each level has its own
-  //    coefficient, colour and visibility; fills render between adjacent
-  //    visible levels using `fillBackground`/`transparency` above. Unset →
-  //    the kind's factory set (specs.ts defaults). ─────────────────────────
+  //    gann fan). Each level has its own coefficient, colour and visibility;
+  //    fills render between adjacent visible levels using `fillBackground`/
+  //    `transparency` above. Unset → the kind's factory set (specs.ts
+  //    defaults). ──────────────────────────────────────────────────────────
   levels?: LevelDef[];
-  /** Mirror the level ladder (TV `reverse`, fib retracement/extension). */
+  /** Mirror the level ladder (fib retracement/extension). */
   reverse?: boolean;
   /** Fib retracement: label levels as percentages ("61.8%" instead of
    *  "0.618"). Settings "Levels as percents" checkbox. */
   fibLevelsAsPercents?: boolean;
   /** Fib retracement / trend-based extension: interpolate the level PRICES in
-   *  ln(price) space (TV `fibLevelsBasedOnLogScale`). Like TV's `isLog()`
-   *  gate, only in effect while the chart's price scale is logarithmic. */
+   *  ln(price) space. Only in effect while the chart's price scale is
+   *  logarithmic (`Coords.isLog`). */
   fibLevelsBasedOnLogScale?: boolean;
 
-  // ── Position tool (long/short). TV's risk-reward model: the stop and
-  //    target are price OFFSETS from the entry (TV stores ticks; we store
-  //    price units), sized at placement to 20% of the visible range (1:1).
+  // ── Position tool (long/short). The risk-reward model: the stop and
+  //    target are price OFFSETS from the entry (in price units), sized at
+  //    placement to 20% of the visible range (1:1).
   //    Unset on legacy drawings → derived from the old mirrored-target
   //    points at render time. ────────────────────────────────────────────
   stopLevel?: number;
   profitLevel?: number;
   /** Risk inputs driving the Qty readout: qty = accountSize·risk% / (stop ·
-   *  lotSize). Mirrors TV's accountSize / risk / lotSize (factory 1000/25/1). */
+   *  lotSize). Factory 1000 / 25 / 1. */
   accountSize?: number;
   riskPercent?: number;
   lotSize?: number;
-  /** TV riskDisplayMode: risk as a percent of the account (factory) or as a
+  /** Risk display mode: risk as a percent of the account (factory) or as a
    *  money amount (`riskAmount`, capped at the account size). */
   riskDisplayMode?: "percents" | "money";
   riskAmount?: number;
-  /** TV leverage (factory 10000): qty is capped at leverage · account / entry. */
+  /** Leverage (factory 10000): qty is capped at leverage · account / entry. */
   leverage?: number;
-  /** TV qtyPrecision: "default" (stocks: floor) or "0".."10" decimals. */
+  /** Quantity precision: "default" (stocks: floor) or "0".."10" decimals. */
   qtyPrecision?: string;
-  /** Position colours (TV stopBackground / profitBackground + their
-   *  transparency, factory #F23645 / #089981 at 80): zones and stop /
-   *  target lines at (100 − transparency)%, labels opaque. */
+  /** Position colours and their transparency (factory #F23645 / #089981 at
+   *  80): zones and stop / target lines at (100 − transparency)%, labels
+   *  opaque. */
   stopColor?: string;
   stopTransparency?: number;
   targetColor?: string;
   targetTransparency?: number;
-  /** TV infoBlocks (Stats): the parts shown in the target / middle / stop
-   *  labels; unset keys = the TV factory (all on except TP PL / SL PL). */
+  /** Stats: the parts shown in the target / middle / stop labels; unset keys
+   *  = the factory (all on except TP PL / SL PL). */
   positionStats?: Partial<Record<PositionStatKey, boolean>>;
-  /** TV compact stats mode. */
+  /** Compact stats mode. */
   compactStats?: boolean;
 
-  // ── Table (TV line-tool-table): rows of cell texts, column widths and row
+  // ── Table: rows of cell texts, column widths and row
   //    heights in screen px (row height 0 = auto). Border colour = `color`,
-  //    plus backgroundColor / textColor / fontSize / horzLabelsAlign. TV keeps
-  //    cells and sizes in the template, so they live in the style. ──────────
+  //    plus backgroundColor / textColor / fontSize / horzLabelsAlign. Cells
+  //    and sizes are part of a template, so they live in the style. ─────────
   tableCells?: string[][];
   tableColWidths?: number[];
   tableRowHeights?: number[];
 
-  /** Parallel channel: the dashed middle line (TV shows it by default). */
+  /** Parallel channel: the dashed middle line (shown by default). */
   middleLine?: boolean;
-  /** Rectangle middle line (TV `middleLine`: showLine / lineColor /
-   *  lineWidth / lineStyle; factory off, the rectangle colour, 1px, dashed). */
+  /** Rectangle middle line (factory off, the rectangle colour, 1px, dashed). */
   rectMiddleLine?: RegressionLine;
-  /** Fib channel labels (TV showPrices / showCoeffs / labelFontSize, factory
+  /** Fib channel labels (showPrices / showCoeffs / labelFontSize, factory
    *  on / on / 12); level values as percents = `fibLevelsAsPercents`. */
   showPrices?: boolean;
   showCoeffs?: boolean;
-  /** Fib time zone level labels (TV showLabels, factory on). */
+  /** Fib time zone level labels (factory on). */
   showLabels?: boolean;
-  /** Fib speed resistance fan (TV): time levels (`vlevel*`; `levels` = the
-   *  price levels), coefficient labels per side (factory all on) and the
-   *  grid (factory on, rgba(21, 56, 153, 0.8), 1px, solid). */
+  /** Fib speed resistance fan: time levels (`levels` = the price levels),
+   *  coefficient labels per side (factory all on) and the grid (factory on,
+   *  rgba(21, 56, 153, 0.8), 1px, solid). */
   vLevels?: LevelDef[];
-  /** Trend-based fib time: the p0-p1-p2 trend lines (TV `trendline`,
-   *  factory on, #808080, 2px, dashed). */
+  /** Trend-based fib time: the p0-p1-p2 trend lines (factory on, #808080,
+   *  2px, dashed). */
   fibTrendLine?: RegressionLine;
-  /** Gann square / Gann square fixed (TV levels / fanlines / arcs; the arcs
+  /** Gann square / Gann square fixed: levels, fan lines and arcs (the arcs
    *  fill = fillBackground + transparency). */
   gannLevels?: GannLine[];
   gannFans?: GannRatioLine[];
   gannArcs?: GannRatioLine[];
-  /** Sector (TV projection): background gradient colours color1 → color2
-   *  (factory tv-blue-500 → grapes-purple-500 at 80 transparency). */
+  /** Sector: background gradient colours 1 → 2 (factory blue #2962ff →
+   *  purple #9c27b0 at 80 transparency). */
   sectorColor1?: string;
   sectorColor2?: string;
-  /** Gann box (TV): time-levels background (fillVertBackground /
+  /** Gann box: time-levels background (fillVertBackground /
    *  vertTransparency; the price levels use fillBackground / transparency)
    *  and the angle lines (fans: visible / color, factory off, #9C9C9C). */
   fillVertBackground?: boolean;
@@ -214,12 +210,11 @@ export type DrawingStyle = {
   showBottomLabels?: boolean;
   fanGrid?: RegressionLine;
   labelFontSize?: number;
-  /** Price note price label (TV priceLabel*: text colour / size / bold /
-   *  italic, background, border; factory white, 12px, tv-blue-500 x2). The
+  /** Price note price label (priceLabel*: text colour / size / bold /
+   *  italic, background, border; factory white, 12px, blue #2962ff x2). The
    *  line colour is `color`. */
-  /** Position forecast (TV line-tool-prediction): balloon colours; the
-   *  backgrounds, borders and status banners are drawn at `transparency`
-   *  (factory 10). */
+  /** Position forecast: balloon colours; the backgrounds, borders and status
+   *  banners are drawn at `transparency` (factory 10). */
   sourceTextColor?: string;
   sourceBackColor?: string;
   sourceStrokeColor?: string;
@@ -238,77 +233,72 @@ export type DrawingStyle = {
   priceLabelBorderColor?: string;
 
   /** Trend-angle: the displayed angle in degrees, frozen in SCREEN space at
-   *  placement / anchor-drag end (TV stores `angle` + `distance` and derives
-   *  the second point, so zooming never changes the readout). */
+   *  placement / anchor-drag end, so zooming never changes the readout. */
   angle?: number;
 
-  /** Bar-pattern display model (TV `mode` / `mirrored` / `flipped`):
-   *  "line" draws a close-price polyline instead of candles; mirrored
-   *  reverses the bar order; flipped inverts prices around the pattern base. */
+  /** Bar-pattern display model: "line" draws a close-price polyline instead
+   *  of candles; mirrored reverses the bar order; flipped inverts prices
+   *  around the pattern base. */
   patternMode?: "bars" | "oc" | "line" | "line-open" | "line-high" | "line-low" | "line-hl2";
-  /** Ghost feed candle style (TV candleStyle): body up / down colours,
-   *  borders (on + up / down colours), wick (on + colour). */
+  /** Ghost feed candle style: body up / down colours, borders (on + up / down
+   *  colours), wick (on + colour). */
   ghostCandle?: GhostCandleStyle;
   mirrored?: boolean;
   flipped?: boolean;
 
-  /** Ghost-feed candle randomness on TV's 0-100 scale (factory 50): 0 = every
+  /** Ghost-feed candle randomness on the 0-100 scale (factory 50): 0 = every
    *  bar spans exactly the frozen amplitude, 100 = maximum jitter. */
   variance?: number;
 
-  // ── Regression trend (study model, line-tool-regression-trend chunk). The
-  //    bands sit at base ± dev·σ of the close-vs-index fit residuals; TV's
-  //    study inputs "Upper Deviation" / "Lower Deviation" (factory +2 / −2).
-  //    `showPearsons` mirrors styles.showPearsons (Pearson's R label under the
-  //    down line's start); extend-right maps TV's single styles.extendLines. ──
-  /** Range tools custom text style (TV `customText`: colour, size, bold,
-   *  italic; the string itself is `text`). Factory #2962FF, 12px. */
+  // ── Regression trend (study model). The bands sit at base ± dev·σ of the
+  //    close-vs-index fit residuals; inputs "Upper Deviation" / "Lower
+  //    Deviation" (factory +2 / −2). `showPearsons` = the Pearson's R label
+  //    under the down line's start; `extendRight` extends all three lines. ──
+  /** Range tools custom text style (colour, size, bold, italic; the string
+   *  itself is `text`). Factory #2962FF, 12px. */
   customTextColor?: string;
   customTextSize?: number;
   customTextBold?: boolean;
   customTextItalic?: boolean;
-  /** Callout border colour (TV `bordercolor`); unset = the bubble colour. */
+  /** Callout border colour; unset = the bubble colour. */
   borderColor?: string;
 
-  /** Elliott wave degree (TV `degree`): 0 Supermillennium … 14 Minuscule,
-   *  factory 7 (Intermediate). Drives the label set, size and decoration. */
+  /** Elliott wave degree: 0 Supermillennium … 14 Minuscule, factory 7
+   *  (Intermediate). Drives the label set, size and decoration. */
   elliottDegree?: number;
 
   upperDeviation?: number;
   lowerDeviation?: number;
-  /** TV "Use Upper / Lower Deviation" (factory on). Off: the line sits at the
+  /** "Use Upper / Lower Deviation" (factory on). Off: the line sits at the
    *  largest bar high above (low below) the base line instead of dev·σ. */
   useUpperDeviation?: boolean;
   useLowerDeviation?: boolean;
-  /** TV study `source` (factory close): the series the base line, σ and
+  /** Source series (factory close): the series the base line, σ and
    *  Pearson's R are computed on. */
   regressionSource?: "open" | "high" | "low" | "close" | "hl2" | "hlc3" | "ohlc4" | "hlcc4";
   showPearsons?: boolean;
-  /** TV styles.baseLine / upLine / downLine: visibility, colour, width, style
-   *  per line (the fills take the line colour at `transparency`). */
+  /** Base, up and down lines: visibility, colour, width, style per line (the
+   *  fills take the line colour at `transparency`). */
   regressionLines?: { base: RegressionLine; up: RegressionLine; down: RegressionLine };
 
-  /** Anchored VWAP source series (TV study `source` input; the classic VWAP
-   *  typical price hlc3 is the fallback). The ±σ band ladder rides `levels`
-   *  (coeff = the band's multiplier). */
+  /** Anchored VWAP source series (the typical price hlc3 is the fallback).
+   *  The ±σ band ladder rides `levels` (coeff = the band's multiplier). */
   vwapSource?: "open" | "high" | "low" | "close" | "hl2" | "hlc3" | "ohlc4" | "hlcc4";
-  /** Anchored VWAP (TV study): band distance unit ("Bands Calculation
-   *  Mode": Standard Deviation, or Percentage where multiplier 1 = 1% of the
-   *  VWAP), the upper / lower line of each band (UpperBand / LowerBand
-   *  styles: visible, colour, width) and the VWAP price-scale label
-   *  (axisLabelVisible, factory on). */
+  /** Anchored VWAP: band distance unit ("Bands Calculation Mode": Standard
+   *  Deviation, or Percentage where multiplier 1 = 1% of the VWAP), the upper
+   *  / lower line of each band (visible, colour, width) and the VWAP
+   *  price-scale label (factory on). */
   vwapBandsMode?: "stdev" | "percent";
   vwapUpper?: RegressionLine[];
   vwapLower?: RegressionLine[];
   vwapPriceLabel?: boolean;
 
-  /** Fixed range / anchored volume profile settings (the reference VbP
-   *  study: Inputs + Style tab). Unset = the kind's factory settings
-   *  (`volumeProfileDefaults` in specs). */
+  /** Fixed range / anchored volume profile settings (inputs + style). Unset =
+   *  the kind's factory settings (`volumeProfileDefaults` in specs). */
   vp?: VolumeProfileStyle;
 };
 
-/** Volume profile tool settings (reference VbPFixed / VbPAnchored study).
+/** Volume profile tool settings.
  *  Inputs: rows layout (number of rows or ticks per row) and row size,
  *  volume (Up/Down, Total, Delta), value area volume (%), extend right
  *  (fixed range only). Style: the histogram (visible, values, width % of
@@ -341,8 +331,8 @@ export type VolumeProfileStyle = {
 
 /** One configurable level of a levels-based tool. `label` overrides the
  *  coefficient text (gann-fan's "1/8".."8/1"); `width`/`style` override the
- *  drawing's stroke per level (TV's per-level linewidth/linestyle). */
-/** Ghost feed candle style (TV `candleStyle`). */
+ *  drawing's stroke per level. */
+/** Ghost feed candle style. */
 export type GhostCandleStyle = {
   upColor: string;
   downColor: string;
@@ -353,13 +343,13 @@ export type GhostCandleStyle = {
   wickColor: string;
 };
 
-/** One regression trend line (TV study plot style). */
-/** Gann level line (TV levels.N: color, width, visible). */
+/** One regression trend line (study plot style). */
+/** Gann level line (color, width, visible). */
 export type GannLine = { color: string; width: number; visible: boolean };
-/** Gann fan / arc line with its x·y ratio (TV fanlines.N / arcs.N). */
+/** Gann fan / arc line with its x·y ratio. */
 export type GannRatioLine = GannLine & { x: number; y: number };
 
-/** TV risk / reward infoBlocks keys. */
+/** Risk / reward stats keys. */
 export type PositionStatKey =
   | "tpPriceOffset" | "tpPercentOffset" | "tpTickOffset" | "tpAmount" | "tpPL"
   | "openClosePL" | "qty" | "riskRewardRatio"
@@ -374,26 +364,26 @@ export type LevelDef = {
   label?: string;
   width?: number;
   style?: LineStyle;
-  /** TV fib level text (levelN.text), shown with `showText`. */
+  /** Fib level text, shown with `showText`. */
   text?: string;
 };
 
-/** Universal fallback style — the TradingView factory base (its trend-line
- *  defaults: blue, 1px, solid). Per-tool overrides live in each spec's
- *  `defaults` (see specs.ts `defaultStyleFor`); a kind with no override gets
- *  this. Most tools inherit 1px; the heavier line/shape tools override to 2px. */
+/** Universal fallback style — the factory base (the trend-line defaults:
+ *  blue, 1px, solid). Per-tool overrides live in each spec's `defaults` (see
+ *  specs.ts `defaultStyleFor`); a kind with no override gets this. Most tools
+ *  inherit 1px; the heavier line/shape tools override to 2px. */
 export const DEFAULT_STYLE: DrawingStyle = {
   color: "#2962ff",
   width: 1,
   lineStyle: "solid",
 };
 
-/* ── Per-interval visibility (TV's Visibility tab) ──────────────────────────
- * Captured live (3.2.0.7916): one row per interval unit, each a checkbox plus
- * a from/to range inside the unit — Ticks (checkbox only), Seconds 1-59,
- * Minutes 1-59, Hours 1-24, Days 1-366, Weeks 1-52, Months 1-12, Ranges
- * (checkbox only). A drawing renders only when the chart interval matches an
- * enabled row's range. Absent field (older saved drawings) = always visible. */
+/* ── Per-interval visibility (the Visibility tab) ──────────────────────────
+ * One row per interval unit, each a checkbox plus a from/to range inside the
+ * unit — Ticks (checkbox only), Seconds 1-59, Minutes 1-59, Hours 1-24, Days
+ * 1-366, Weeks 1-52, Months 1-12, Ranges (checkbox only). A drawing renders
+ * only when the chart interval matches an enabled row's range. Absent field
+ * (older saved drawings) = always visible. */
 export type UnitVisibility = { on: boolean; from: number; to: number };
 export type IntervalVisibility = {
   ticks: boolean;
@@ -406,7 +396,7 @@ export type IntervalVisibility = {
   ranges: boolean;
 };
 
-/** TV's defaults: every unit on, full range. */
+/** The defaults: every unit on, full range. */
 export const DEFAULT_VISIBILITY: IntervalVisibility = {
   ticks: true,
   seconds: { on: true, from: 1, to: 59 },
@@ -419,10 +409,9 @@ export const DEFAULT_VISIBILITY: IntervalVisibility = {
 };
 
 /** TRUE when a drawing with visibility `v` should render on `interval`.
- *  Interval strings follow the app's TV-style format: bare number = minutes
- *  ("1", "5", "240"; multiples of 60 read as hours), "NS" seconds, "NT" ticks,
- *  "NR" ranges, "ND" days, "NW" weeks, "NM" months. Unknown formats stay
- *  visible (fail open). */
+ *  Interval strings: bare number = minutes ("1", "5", "240"; multiples of 60
+ *  read as hours), "NS" seconds, "NT" ticks, "NR" ranges, "ND" days, "NW"
+ *  weeks, "NM" months. Unknown formats stay visible (fail open). */
 export function isVisibleOnInterval(v: IntervalVisibility | undefined, interval: string | undefined): boolean {
   if (!v || !interval) return true;
   const m = /^(\d+)([A-Z]+)?$/.exec(interval.trim().toUpperCase());
@@ -437,7 +426,7 @@ export function isVisibleOnInterval(v: IntervalVisibility | undefined, interval:
     case "W": return inRange(v.weeks, n);
     case "M": return inRange(v.months, n);
     case undefined: {
-      // Bare number = minutes. TV files 60-minute multiples under the Hours
+      // Bare number = minutes. 60-minute multiples are filed under the Hours
       // row, sub-hour under Minutes; an odd >59-minute frame (e.g. a custom
       // 90m) is filed by its hour span so it can't fail CLOSED against the
       // 1-59 Minutes row.
@@ -538,7 +527,7 @@ export type DrawingKind =
   | "callout"
   // font-icon (emoji / sticker / icon glyph placed at one point)
   | "font-icon"
-  // table / image (TV line-tool-table / line-tool-image, 1 point)
+  // table / image (1 point)
   | "table"
   | "image"
   // data-driven (compute over the chart's bars in the selected range)
@@ -570,7 +559,7 @@ type WithId<T> = T & {
   id: string;
   style: DrawingStyle;
   /** User-editable display name (the input under the settings-dialog title;
-   *  TV defaults it to the tool's label). Shown in listings when set. */
+   *  unset = the tool's label). Shown in listings when set. */
   name?: string;
   /** Editable annotation text for the text family (text/note/comment/price-note/
    *  signpost/callout). Empty/undefined renders a faint placeholder. */
@@ -578,30 +567,29 @@ type WithId<T> = T & {
   /** Glyph payload for the `font-icon` kind — a Unicode emoji char OR raw
    *  `<svg>` markup (icon/sticker). Rendered at the placement point. */
   glyph?: string;
-  /** Bar-pattern frozen snapshot (TV model): the OHLC rows captured at
-   *  placement + the first bar's open as the anchor base. Rendered at
-   *  consecutive bar indices from p0, offset by (p0.price − base) — real
-   *  price scale, never renormalised into the box. */
+  /** Bar-pattern frozen snapshot: the OHLC rows captured at placement + the
+   *  first bar's open as the anchor base. Rendered at consecutive bar indices
+   *  from p0, offset by (p0.price − base) — real price scale, never
+   *  renormalised into the box. */
   pattern?: { base: number; bars: [number, number, number, number][] };
-  /** Ghost-feed generation params (TV model): a stable seed + the ATR-based
-   *  candle amplitude (price units) captured at placement, so the simulated
-   *  candles survive moves/reloads and resize with the drift line. */
+  /** Ghost-feed generation params: a stable seed + the ATR-based candle
+   *  amplitude (price units) captured at placement, so the simulated candles
+   *  survive moves/reloads and resize with the drift line. */
   ghost?: { seed: number; amplitude: number };
-  /** Image tool (TV line-tool-image): the stored file name (app data
-   *  `drawing-images/`) and the drawn size in screen px (TV cssWidth /
-   *  cssHeight). The point is the image centre. Not a style field: TV keeps
-   *  the url out of templates. `dx` = transient x offset of the centre
-   *  during a corner drag (TV dOffsetX), dropped when the drag ends. */
+  /** Image tool: the stored file name (app data `drawing-images/`) and the
+   *  drawn size in screen px (cssWidth / cssHeight). The point is the image
+   *  centre. Not a style field: the file stays out of templates. `dx` =
+   *  transient x offset of the centre during a corner drag, dropped when the
+   *  drag ends. */
   image?: { name: string; cssWidth: number; cssHeight: number; dx?: number };
-  /** TV "Anchor drawing" (property `anchored`; text, pin, table -
-   *  interact/anchor.ts): the drawing is fixed
-   *  to the screen at these pane fractions (TV positionPercents: x / time
-   *  scale width, y / pane height) and does not move with the chart. The
-   *  data point is kept for when it is unanchored. */
+  /** "Anchor drawing" (text, pin, table - interact/anchor.ts): the drawing is
+   *  fixed to the screen at these pane fractions (x / time scale width, y /
+   *  pane height) and does not move with the chart. The data point is kept
+   *  for when it is unanchored. */
   anchored?: { x: number; y: number };
-  /** Polyline closed into a shape (TV `filled`): set when the drawing is
-   *  finished on its first point or an end point is dragged onto the other
-   *  end. Only a closed polyline draws its closing side and its fill. */
+  /** Polyline closed into a shape: set when the drawing is finished on its
+   *  first point or an end point is dragged onto the other end. Only a closed
+   *  polyline draws its closing side and its fill. */
   closed?: boolean;
   /** Locked drawings can be selected but not dragged or deleted via Delete-key. */
   locked?: boolean;
@@ -616,7 +604,7 @@ type WithId<T> = T & {
    *  arc: [start, control, end] → [chord start, chord end, bulge]). Absent =
    *  pre-change entry that migrateDrawing converts once; 2 = current model. */
   fmt?: number;
-  /** ObjectTree group tag — drawings sharing a tag render under one group
+  /** Object tree group tag — drawings sharing a tag render under one group
    *  header in the panel (set/cleared by its Manage mode). */
   group?: string;
   /** Owner of the drawing's pane: the id of the study whose pane it was
@@ -708,7 +696,7 @@ type FourPoint =
  *  count via the spec's pointCount; freehand tools place until a double-click. */
 type PolyPoint = { kind: PatternKind | FreehandKind; points: DataPoint[] };
 
-/** Ghost feed — variable-length (TV pointsCount −1): every click after the
+/** Ghost feed — variable-length: every click after the
  *  first appends another drift-segment vertex; candles generate along each
  *  leg. Stored 2-point feeds are just 2-vertex polylines — no migration. */
 type GhostFeedPoint = { kind: "ghost-feed"; points: DataPoint[] };

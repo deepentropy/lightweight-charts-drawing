@@ -26,7 +26,7 @@ export function applyOpacity(hex: string, opacity: number): string {
   return `rgba(${r}, ${g}, ${b}, ${(opacity / 100).toFixed(2)})`;
 }
 
-/** TV colorFromBackground: black text on a light label (grey value
+/** Black text on a light label (grey value
  *  0.199·R + 0.687·G + 0.114·B ≥ 150), white otherwise. */
 export function textOnColor(bg: string): string {
   let r = 0, g = 0, b = 0;

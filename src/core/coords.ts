@@ -18,8 +18,8 @@ export type OHLC = {
   volume?: number;
 };
 
-/** Bars of the chart symbol on a lower timeframe (the volume profiles are built from them, as the reference
- *  app's volume profile study). Optional: without it the profiles use the chart bars. */
+/** Bars of the chart symbol on a lower timeframe (the volume profiles are built from them).
+ *  Optional: without it the profiles use the chart bars. */
 export type LowerTimeframe = {
   /** Bars on `resolution` ("1", "5", "15", "30", "60", "240", "1D", "1S") from `from` (epoch seconds) on;
    *  undefined while they load (the host redraws the drawings when they arrive). */
@@ -34,7 +34,7 @@ export type Coords = {
   priceToY: (p: number) => number | null;
   yToPrice: (y: number) => number | null;
   /** TRUE while the series' price scale is logarithmic — gates the fib tools'
-   *  "levels based on log scale" option (TV applies it only on a log scale). */
+   *  "levels based on log scale" option (it applies only on a log scale). */
   isLog: () => boolean;
   timeToX: (t: Time) => number | null;
   xToTime: (x: number) => Time | null;
@@ -73,7 +73,7 @@ export type Coords = {
    *  dragged box. Price-axis zoom switches the scale to manual (autoScale off). */
   zoomToScreenRect: (x1: number, x2: number, y1: number, y2: number) => void;
   /** The chart's own time label text for a bar time (the crosshair
-   *  `localization.timeFormatter`: TV weekday / date format / time). */
+   *  `localization.timeFormatter`: weekday / date format / time). */
   formatTime: (t: Time) => string;
   /** Time-axis strip metrics: height and width (px) and the axis font. */
   timeAxis: () => { height: number; width: number; fontSize: number; fontFamily: string };

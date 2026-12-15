@@ -34,7 +34,7 @@ export type SceneContext = {
   w: number;
   h: number;
   coords: Coords | null;
-  /** Anchors shown (selected, or hovered for the tools TV shows them on). */
+  /** Anchors shown (selected, or hovered for the tools that show them on hover). */
   selected: boolean;
   hovered?: boolean;
   /** Text tool: selected state for its outline / wrap anchor (default
@@ -82,8 +82,8 @@ function buildScene(d: Drawing, pts: Pt[], c: SceneContext): Scene {
     case "trend-angle":
       return sceneTrendAngle(d, pts, selected, w, h, s, coords, active);
     case "arrow": {
-      // TV LineToolArrow = the trend line with rightEnd = Arrow (factory);
-      // saves from before the line-end rows keep that arrow.
+      // The arrow = the trend line with rightEnd = Arrow (factory); saves
+      // from before the line-end rows keep that arrow.
       const as = { ...s, leftEnd: s.leftEnd ?? 0, rightEnd: s.rightEnd ?? 1 };
       return as.extendLeft || as.extendRight
         ? sceneExtendedSegment(d, pts, selected, w, h, as, !!as.extendLeft, !!as.extendRight, coords, active)
@@ -227,7 +227,7 @@ function buildScene(d: Drawing, pts: Pt[], c: SceneContext): Scene {
   return [];
 }
 
-/** Locked-selection anchors (TV): a padlock glyph on each anchor point in
+/** Locked-selection anchors: a padlock glyph on each anchor point in
  *  place of the grab handles (moved from OpenTrader renderLockedAnchors). */
 export function sceneLockedAnchors(pts: Pt[], color: string): Scene {
   return pts.map((p): SceneItem => ({

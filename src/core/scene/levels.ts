@@ -10,25 +10,25 @@ export function activeLevels(s: DrawingStyle, fallback: LevelDef[]): LevelDef[] 
   return (s.levels ?? fallback).filter((l) => l.visible).slice().sort((x, y) => x.coeff - y.coeff);
 }
 
-/** Fill opacity between adjacent levels: TV `fillBackground` +
- *  `transparency` (default on at 80 → 0.2). 0 disables the fills. */
+/** Fill opacity between adjacent levels: `fillBackground` + `transparency`
+ *  (default on at 80 → 0.2). 0 disables the fills. */
 export function levelFillOpacity(s: DrawingStyle): number {
   if (s.fillBackground === false) return 0;
   return Math.max(0, Math.min(1, (100 - (s.transparency ?? 80)) / 100));
 }
 
-/** Per-level stroke width (TV level linewidth column), else the drawing's. */
+/** Per-level stroke width (the level's `width`), else the drawing's. */
 export function levelWidth(lvl: LevelDef, s: DrawingStyle): number {
   return lvl.width ?? s.width;
 }
 
-/** Per-level dash (TV level linestyle column), else the drawing's. */
+/** Per-level dash (the level's `style`), else the drawing's. */
 export function levelDash(lvl: LevelDef, s: DrawingStyle): string | undefined {
   return lvl.style ? dashFor({ ...s, lineStyle: lvl.style }) : dashFor(s);
 }
 
-/** A segment continued past its ends to beyond the pane (TV extendLeft /
- *  extendRight of channel lines). */
+/** A segment continued past its ends to beyond the pane (`extendLeft` /
+ *  `extendRight` of channel lines). */
 export function extendSeg(l: Pt, r: Pt, extL: boolean, extR: boolean, big: number): { l: Pt; r: Pt } {
   const dx = r.x - l.x, dy = r.y - l.y;
   const len = Math.hypot(dx, dy) || 1;

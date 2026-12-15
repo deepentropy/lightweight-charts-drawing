@@ -23,8 +23,8 @@ export function partsOf(sec: number, timeZone: string): Parts {
 
 const pad = (n: number, w: number) => String(n).padStart(w, "0");
 
-/** Date "yyyy-MM-dd" and time "HH:mm" of a bar time in `timeZone` (TV
- *  DateFormatter / TimeFormatter defaults, used by the Position forecast). */
+/** Date "yyyy-MM-dd" and time "HH:mm" of a bar time in `timeZone` (used by
+ *  the Position forecast). */
 export function isoDateTimeParts(sec: number, timeZone: string): { date: string; time: string } {
   const p = partsOf(sec, timeZone);
   return { date: `${pad(p.y, 4)}-${pad(p.m, 2)}-${pad(p.d, 2)}`, time: `${p.hh}:${p.mi}` };

@@ -1,9 +1,8 @@
 /*
- * Trend-based fib time level positions (TV line-tool-trend-based-fib-time
- * pane view), shared by the renderer and the hit test: level x = the bar
- * round(p2.index + coeff · (p1.index − p0.index)); no levels when p0 and p1
- * are on the same bar. Without coords (or an unknown bar), the screen
- * fallback p2.x + coeff · (p1.x − p0.x).
+ * Trend-based fib time level positions, shared by the renderer and the hit
+ * test: level x = the bar round(p2.index + coeff · (p1.index − p0.index)); no
+ * levels when p0 and p1 are on the same bar. Without coords (or an unknown
+ * bar), the screen fallback p2.x + coeff · (p1.x − p0.x).
  */
 import type { Coords } from "../coords";
 import type { Drawing, LevelDef } from "../types";

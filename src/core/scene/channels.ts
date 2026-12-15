@@ -8,15 +8,14 @@ import { labelOrDefault } from "../labels";
 import { fixedText } from "../numbers";
 import type { Drawing, DrawingStyle, LevelDef } from "../types";
 import { PARALLEL_CHANNEL_LEVEL_DEFAULTS } from "../specs";
-import { tvTextLayout } from "../kinds/tv-text";
+import { textLayout } from "../kinds/text-layout";
 import type { Scene, SceneItem } from "./types";
-import { channelLabelCutPoly, channelLabelItems, tvTextItems } from "./text";
+import { channelLabelCutPoly, channelLabelItems, textLayoutItems } from "./text";
 import { endArrowItems, SQUARE_ANCHORS } from "./lines";
 import { extendSeg, levelDash, levelFillOpacity, levelWidth } from "./levels";
 
-/** Parallel channel anchors (TV line-tool-parallel-channel): p0, p1, their
- *  copies on the second line, the two middle points; `dy` = the second
- *  line's vertical offset at p0. */
+/** Parallel channel anchors: p0, p1, their copies on the second line, the two
+ *  middle points; `dy` = the second line's vertical offset at p0. */
 export function parallelChannelAnchors(pts: Pt[]): { anchors: Pt[]; dy: number } {
   const [a, b, c] = pts;
   const t = b.x - a.x === 0 ? 0 : (c.x - a.x) / (b.x - a.x);
@@ -28,7 +27,7 @@ export function parallelChannelAnchors(pts: Pt[]): { anchors: Pt[]; dy: number }
   };
 }
 
-/** Disjoint channel (TV mirror model): edge 2 has the mirrored slope of edge
+/** Disjoint channel (mirror model): edge 2 has the mirrored slope of edge
  *  1 and passes through (p1.x, y(p2)). Anchors: 0 / 1 = edge-1 ends, 2 =
  *  edge-2 end at p1.x (→ p2 price), 3 = edge-2 end at p0.x. */
 export function disjointChannelAnchors(pts: Pt[]): { anchors: Pt[]; P: Pt; A: Pt } {
@@ -38,8 +37,8 @@ export function disjointChannelAnchors(pts: Pt[]): { anchors: Pt[]; P: Pt; A: Pt
   return { anchors: [a, b, P, A], P, A };
 }
 
-/** Parallel channel label edges (TV line-tool-parallel-channel): the first
- *  and last visible level lines; levels 0 and 1 for the Middle alignment. */
+/** Parallel channel label edges: the first and last visible level lines;
+ *  levels 0 and 1 for the Middle alignment. */
 export function parallelChannelLabelEdges(a: Pt, b: Pt, dy: number, levels: LevelDef[], s: DrawingStyle) {
   const mid = (s.vertLabelsAlign ?? "bottom") === "middle";
   const c1 = mid ? 0 : levels.length > 0 ? levels[0].coeff : 0;
@@ -50,16 +49,16 @@ export function parallelChannelLabelEdges(a: Pt, b: Pt, dy: number, levels: Leve
 export function sceneParallelChannel(pts: Pt[], selected: boolean, s: DrawingStyle, w: number, h: number): Scene {
   const [a, b] = pts;
   const { anchors, dy } = parallelChannelAnchors(pts);
-  // TV line-tool-parallel-channel (v2): each visible level (in level order) is
-  // the p0-p1 line moved by coeff * (p2 - p0); the background fills every
-  // band between two consecutive visible levels. One visible level = no band.
+  // Each visible level (in level order) is the p0-p1 line moved by
+  // coeff * (p2 - p0); the background fills every band between two
+  // consecutive visible levels. One visible level = no band.
   const levels = (s.levels ?? PARALLEL_CHANNEL_LEVEL_DEFAULTS).filter((l) => l.visible);
-  // TV extendLeft / extendRight: every line and band runs to the pane edges.
+  // `extendLeft` / `extendRight`: every line and band runs to the pane edges.
   const big = (w + h) * 2;
   const at = (coeff: number) => extendSeg({ x: a.x, y: a.y + dy * coeff }, { x: b.x, y: b.y + dy * coeff }, !!s.extendLeft, !!s.extendRight, big);
   const fillO = levelFillOpacity(s);
   const fill = s.backgroundColor ?? s.color;
-  // TV: a Middle label cuts every channel line (no odd-line test here).
+  // A Middle label cuts every channel line (no odd-line test here).
   const ed = parallelChannelLabelEdges(a, b, dy, levels, s);
   const cutPoly = channelLabelCutPoly(ed.e, ed.t, ed.i, ed.n, s, undefined, true);
   const clip = cutPoly && cutPoly.length ? "cut" : undefined;
@@ -80,22 +79,22 @@ export function sceneParallelChannel(pts: Pt[], selected: boolean, s: DrawingSty
   return items;
 }
 
-/** TV flat top/bottom and disjoint channel "Prices": each line end's price in
+/** Flat top/bottom and disjoint channel "Prices": each line end's price in
  *  12px text 6px outside the end (no box). */
 export function channelPricesItems(a: Pt, b: Pt, pa: string, pb: string, s: DrawingStyle): SceneItem[] {
   const lay = (p: Pt, other: Pt, text: string) =>
-    tvTextLayout({ x: p.x, y: p.y, text, fs: s.priceLabelFontSize ?? 12, bold: s.priceLabelBold, italic: s.priceLabelItalic, vert: "middle", horz: p.x > other.x ? "left" : "right", offsetX: 6, padH: 0, padV: 0 });
+    textLayout({ x: p.x, y: p.y, text, fs: s.priceLabelFontSize ?? 12, bold: s.priceLabelBold, italic: s.priceLabelItalic, vert: "middle", horz: p.x > other.x ? "left" : "right", offsetX: 6, padH: 0, padV: 0 });
   const color = s.priceLabelTextColor ?? s.color;
   return [
-    tvTextItems(lay(a, b, pa), color, s.priceLabelBold, s.priceLabelItalic),
-    tvTextItems(lay(b, a, pb), color, s.priceLabelBold, s.priceLabelItalic),
+    textLayoutItems(lay(a, b, pa), color, s.priceLabelBold, s.priceLabelItalic),
+    textLayoutItems(lay(b, a, pb), color, s.priceLabelBold, s.priceLabelItalic),
   ];
 }
 
-/** TV flat top/bottom and disjoint channel body (module 632446): both lines
- *  with the tool's extend flags and line ends, the band between them filled
- *  with the background colour (alpha = 1 - transparency, factory 0.2) and
- *  extended with the lines, the prices. */
+/** Flat top/bottom and disjoint channel body: both lines with the tool's
+ *  extend flags and line ends, the band between them filled with the
+ *  background colour (alpha = 1 - transparency, factory 0.2) and extended
+ *  with the lines, the prices. */
 export function channelBodyItems(d: Drawing, a: Pt, b: Pt, A: Pt, P: Pt, priceB: number, priceB2: number, s: DrawingStyle, w: number, h: number, coords: Coords | null): SceneItem[] {
   const big = (w + h) * 2;
   const l1 = extendSeg(a, b, !!s.extendLeft, !!s.extendRight, big);

@@ -9,10 +9,10 @@ import type { Coords } from "../coords";
 import type { DataPoint, Drawing } from "../types";
 
 /** Weak-magnet reach: snap only when the cursor is within this many screen-px
- *  of an OHLC / indicator level (TV's weak magnet). Strong magnet ignores it. */
+ *  of an OHLC / indicator level (the weak magnet). Strong magnet ignores it. */
 export const MAGNET_WEAK_RADIUS_PX = 50;
 
-/** Screen points of a drawing: its data points projected, or the TV fixed
+/** Screen points of a drawing: its data points projected, or the fixed
  *  position of an anchored drawing (pane fractions x pane size). */
 export function screenPoints(coords: Coords, d: Drawing, pane: { w: number; h: number }): Pt[] | null {
   if (d.anchored) return [{ x: d.anchored.x * pane.w, y: d.anchored.y * pane.h }];
@@ -20,7 +20,7 @@ export function screenPoints(coords: Coords, d: Drawing, pane: { w: number; h: n
 }
 
 /** Body translation by a screen delta: every data point unprojected, or the
- *  fixed position of an anchored drawing (TV addFixedPoint). */
+ *  fixed position of an anchored drawing. */
 export function translateDrawing(coords: Coords, d: Drawing, startScreen: Pt[], dx: number, dy: number, pane?: { w: number; h: number }): Drawing | null {
   if (d.anchored && pane && pane.w > 0 && pane.h > 0) {
     return { ...d, anchored: { x: (startScreen[0].x + dx) / pane.w, y: (startScreen[0].y + dy) / pane.h } };
@@ -31,10 +31,10 @@ export function translateDrawing(coords: Coords, d: Drawing, startScreen: Pt[], 
     if (!u) return null;
     next.push(u);
   }
-  // Reference rule: a move that leaves every point on its bar changes the
-  // prices only, the stored times stay (a point drawn on another interval
-  // keeps its own time); a move to other bars puts every point on the open
-  // time of its new bar.
+  // A move that leaves every point on its bar changes the prices only, the
+  // stored times stay (a point drawn on another interval keeps its own
+  // time); a move to other bars puts every point on the open time of its new
+  // bar.
   if (keepsBars(coords, d.points, next)) {
     return replaceDrawingPoints(d, next.map((p, i) => ({ time: d.points[i]?.time ?? p.time, price: p.price })));
   }
@@ -71,7 +71,7 @@ export function projectAll(coords: Coords, ps: DataPoint[]): Pt[] | null {
 }
 
 /** Constrain a screen endpoint to the nearest 45° ray from `origin`, preserving
- *  the cursor's distance along that direction (TV's Shift behaviour). Works in
+ *  the cursor's distance along that direction (the Shift behaviour). Works in
  *  screen space so the angle is the visual on-screen angle, not data-space. */
 export function snapAngle(origin: Pt, p: Pt): Pt {
   const dx = p.x - origin.x;
@@ -87,7 +87,7 @@ export function unproject(coords: Coords, p: Pt): DataPoint | null {
   const time = coords.xToTime(p.x);
   const price = coords.yToPrice(p.y);
   if (time == null || price == null) return null;
-  // TV stores the raw price of the click (no rounding).
+  // The raw price of the click is stored (no rounding).
   return { time, price };
 }
 

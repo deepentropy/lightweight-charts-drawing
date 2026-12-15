@@ -4,7 +4,7 @@
  */
 import type { Pt } from "../_shared";
 
-/** Pitchfork family geometry (TV): pivot and median direction per variant.
+/** Pitchfork family geometry: pivot and median direction per variant.
  *  Original: median from P0 through mid(P1,P2). Schiff: median base
  *  (P0.x, (P0.y + P1.y) / 2). Modified Schiff: base mid(P0, P1). Inside:
  *  median from mid(P1,P2) along (P2 − mid(P0,P1)). Level lines are parallel

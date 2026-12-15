@@ -1,7 +1,7 @@
 {
   "name": "lightweight-charts-drawing",
   "version": "0.11.2",
-  "description": "TradingView-style drawing tools (86 tools, TradingView defaults and behaviour) for TradingView's lightweight-charts v5",
+  "description": "Drawing tools for lightweight-charts v5: 86 tools (trend lines, channels, Fibonacci, Gann, patterns, positions, text) with selection, editing and JSON save / restore",
   "type": "module",
   "main": "./dist/lightweight-charts-drawing.umd.cjs",
   "module": "./dist/lightweight-charts-drawing.es.js",
@@ -47,7 +47,7 @@
     "technical-analysis",
     "trendline",
     "fibonacci",
-    "tradingview",
+    "annotations",
     "drawing",
     "canvas"
   ],

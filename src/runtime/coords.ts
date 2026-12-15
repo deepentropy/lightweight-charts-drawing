@@ -32,9 +32,8 @@ export type FutureAxis = {
    *  `pastSlots`. */
   pastTime?: (k: number, firstTime: number) => number | null;
   /** Where a time sits when the bar that holds it is looked for, non-decreasing over the bar times. The host maps a
-   *  daily bar time to its session open (the reference opens a daily bar there: a pre-market time belongs to the
-   *  previous daily bar, a point drawn on a daily bar goes to the first intraday bar of its day). Identity when
-   *  absent. */
+   *  daily bar time to its session open (a daily bar opens there: a pre-market time belongs to the previous daily
+   *  bar, a point drawn on a daily bar goes to the first intraday bar of its day). Identity when absent. */
   timeKey?: (time: number) => number;
 };
 
@@ -55,13 +54,13 @@ export function makeCoords(
     isLog: () => series.priceScale().options().mode === PRICE_SCALE_MODE_LOG,
     // timeToCoordinate / coordinateToTime only map within the loaded data range;
     // off-data x (the empty space to the RIGHT of the last bar — i.e. the
-    // future, where drawings should be anchorable just like in TradingView)
-    // returns null. We fall back to the logical-index axis, which extends
-    // infinitely, and extrapolate a synthetic time off the last bar using the
-    // bar interval. Both directions share the same anchor + interval so a future
-    // point round-trips (place → project) to the same pixel. With the host's
-    // future axis a future time sits on the future bar that holds it and an x
-    // gives the open time of its nearest future bar.
+    // future, where drawings should be anchorable too) returns null. We fall
+    // back to the logical-index axis, which extends infinitely, and extrapolate
+    // a synthetic time off the last bar using the bar interval. Both directions
+    // share the same anchor + interval so a future point round-trips (place →
+    // project) to the same pixel. With the host's future axis a future time
+    // sits on the future bar that holds it and an x gives the open time of its
+    // nearest future bar.
     timeToX: (t) => {
       const x = chart.timeScale().timeToCoordinate(t);
       if (x != null) return x;
@@ -219,11 +218,11 @@ function barIntervalSec(raw: OHLC[]): number {
 /** Logical index (0 = first loaded bar) of an arbitrary time: the bar that
  *  holds it. `timeToCoordinate` only resolves times that land exactly on a
  *  bar, so a time of another interval (e.g. a 5 minute point shown on a 1 hour
- *  chart) lands here. The reference draws points on whole bars: a time between
- *  two bars, in a gap between sessions included, is on the last bar opening at
- *  or before it (compared with the host's `timeKey`). The stored time is kept,
- *  so the point comes back to its own bar on its own interval. Off the loaded
- *  bars the host's calendar counts the bars; without it, calendar time with the
+ *  chart) lands here. Points are drawn on whole bars: a time between two bars,
+ *  in a gap between sessions included, is on the last bar opening at or before
+ *  it (compared with the host's `timeKey`). The stored time is kept, so the
+ *  point comes back to its own bar on its own interval. Off the loaded bars
+ *  the host's calendar counts the bars; without it, calendar time with the
  *  median bar interval: whole bars after the last one (a time in the open last
  *  bar stays on it), fractional before the first. */
 function logicalForSec(raw: OHLC[], sec: number, future?: FutureAxis | null): number | null {

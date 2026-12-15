@@ -1,14 +1,13 @@
 /*
- * Fib speed resistance fan geometry (TV line-tool-fib-speed-resistance-fan
- * pane view, module 716813), shared by the renderer and the hit test.
+ * Fib speed resistance fan geometry, shared by the renderer and the hit test.
  *   price levels: y of p1.price + coeff * (p0.price - p1.price)  (0 = p1, 1 = p0)
  *   time levels:  x of bar round(p1.index + coeff * (p0.index - p1.index))
  *   grid: one horizontal line per price level and one vertical line per time
  *   level, inside the p0-p1 box; rays from p0 through (p1.x, level y) and
  *   (level x, p1.y), extended past the level point.
- * Separate lists like TV: `levels` = price levels (hlevel), `vLevels` = time
- * levels (vlevel; drawings saved before 25/09/2026 use `levels` for both).
- * Reverse (TV): the levels count from p0 instead of p1
+ * Separate lists: `levels` = price levels, `vLevels` = time levels (drawings
+ * saved before 25/09/2026 use `levels` for both).
+ * Reverse: the levels count from p0 instead of p1
  *   price = base + coeff * span, base = reverse ? p0 : p1, span = the other
  *   end minus the base (same for the bar index).
  */
@@ -60,7 +59,7 @@ export function speedFanGeometry(d: Drawing, pts: Pt[], coords: Coords | null, f
 }
 
 /** Ray from `a` through `t`, extended past `t` far enough to leave a pane of
- *  size w x h (TV TrendLineRenderer extendright, clipped by the SVG). */
+ *  size w x h (the renderer clips it). */
 export function extendRay(a: Pt, t: Pt, w: number, h: number): Pt {
   const dx = t.x - a.x;
   const dy = t.y - a.y;

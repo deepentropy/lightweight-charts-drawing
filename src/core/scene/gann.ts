@@ -9,22 +9,22 @@ import { labelOrDefault } from "../labels";
 import { shortText } from "../numbers";
 import type { Drawing, DrawingStyle } from "../types";
 import { GANN_ARC_DEFAULTS, GANN_FAN_DEFAULTS, GANN_FAN_LEVEL_DEFAULTS, GANN_LEVEL_DEFAULTS, PITCHFORK_LEVEL_DEFAULTS } from "../specs";
-import { tvTextLayout } from "../kinds/tv-text";
+import { textLayout } from "../kinds/text-layout";
 import { gannArcPaths, gannArcs, gannBox, gannFanLines, gannFrame, gannLevelLines } from "../kinds/gann-square";
 import { gannFanDir } from "../kinds/gann-fan";
 import { gannBoxGeom } from "../kinds/gann-box";
 import { pitchforkExtendRight, pitchforkGeom } from "../kinds/pitchfork";
 import type { Scene, SceneItem } from "./types";
-import { signedFixed, tvTextItems } from "./text";
+import { signedFixed, textLayoutItems } from "./text";
 import { activeLevels, levelDash, levelFillOpacity, levelWidth } from "./levels";
 import { fmtCoeff } from "./fib";
 
 const anchorsIf = (selected: boolean, pts: Pt[]): SceneItem[] => (selected ? [{ t: "anchors", pts }] : []);
 
-/** Gann square / Gann square fixed (TV): level lines, fan lines, arcs (with
+/** Gann square / Gann square fixed: level lines, fan lines, arcs (with
  *  ring fills) clipped to the box, then the labels of the Gann square:
  *  price range at (start.x, end.y), bar range at (end.x, start.y), price /
- *  bar ratio at the end (TV text box, last level colour, 10px out). */
+ *  bar ratio at the end (text box, last level colour, 10px out). */
 export function sceneGannSquare(d: Drawing, pts: Pt[], selected: boolean, s: DrawingStyle, coords: Coords | null): Scene {
   const f = gannFrame(d, pts);
   if (!f) return anchorsIf(selected, pts);
@@ -46,7 +46,7 @@ export function sceneGannSquare(d: Drawing, pts: Pt[], selected: boolean, s: Dra
     const digits = Math.max(0, Math.min(8, Math.round(-Math.log10(coords.pipSize()))));
     const fs = s.labelFontSize ?? 12;
     const mk = (x: number, y: number, text: string, horz: "left" | "right", vert: "top" | "bottom", oy: number) =>
-      tvTextLayout({ x, y, text, fs, bold: s.bold, italic: s.italic, horz, vert, offsetX: 10, offsetY: oy });
+      textLayout({ x, y, text, fs, bold: s.bold, italic: s.italic, horz, vert, offsetX: 10, offsetY: oy });
     const priceDefault = signedFixed(c, digits);
     const priceText = labelOrDefault(coords, { id: "price", text: priceDefault, price: c, digits });
     const barsDefault = shortText(u);
@@ -82,15 +82,15 @@ export function sceneGannSquare(d: Drawing, pts: Pt[], selected: boolean, s: Dra
     arcItems.push({ t: "path", d: p.stroke, fill: "none", stroke: a.color, strokeWidth: a.width });
   }
   items.push({ t: "group", clip: "box", inert: true, items: arcItems });
-  for (const l of labels) items.push(tvTextItems(l, labelColor, s.bold, s.italic));
+  for (const l of labels) items.push(textLayoutItems(l, labelColor, s.bold, s.italic));
   items.push(...anchorsIf(selected, pts));
   return items;
 }
 
-/** Gann fan (TV module 449964): a ray from p0 through each level's point
- *  (on p1's vertical for c1 > c2, else on p1's horizontal); levels 1-3 fill
- *  toward the next visible ray, levels 5-9 toward the previous one, level 4
- *  (1/2) has no own fill; labels at the level points. */
+/** Gann fan: a ray from p0 through each level's point (on p1's vertical for
+ *  c1 > c2, else on p1's horizontal); levels 1-3 fill toward the next visible
+ *  ray, levels 5-9 toward the previous one, level 4 (1/2) has no own fill;
+ *  labels at the level points. */
 export function sceneGannFan(pts: Pt[], selected: boolean, w: number, h: number, s: DrawingStyle): Scene {
   const [a, b] = pts;
   const big = (w + h) * 2;
@@ -123,11 +123,11 @@ export function sceneGannFan(pts: Pt[], selected: boolean, w: number, h: number,
   return items;
 }
 
-/** Gann box (TV module 972364): price levels m + coeff·g (lines across the
- *  box, left / right labels, bands between consecutive visible levels in the
- *  upper level colour), time levels at bar round(b + coeff·L) (vertical
- *  lines, top / bottom labels, bands), then the angle lines ("fans", all 7
- *  levels). Reverse swaps the base point. Anchors: the four corners. */
+/** Gann box: price levels m + coeff·g (lines across the box, left / right
+ *  labels, bands between consecutive visible levels in the upper level
+ *  colour), time levels at bar round(b + coeff·L) (vertical lines, top /
+ *  bottom labels, bands), then the angle lines ("fans", all 7 levels).
+ *  Reverse swaps the base point. Anchors: the four corners. */
 export function sceneGannBox(d: Drawing, pts: Pt[], selected: boolean, s: DrawingStyle, coords: Coords | null): Scene {
   const { left, right, top, bottom, h, v, fanLines } = gannBoxGeom(d, pts, coords);
   const corners = bboxCorners(pts[0], pts[1]);
@@ -136,7 +136,7 @@ export function sceneGannBox(d: Drawing, pts: Pt[], selected: boolean, s: Drawin
   const vO = s.fillVertBackground !== false ? Math.max(0, Math.min(1, (100 - (s.vertTransparency ?? 80)) / 100)) : 0;
   const fans = s.fans ?? { visible: false, color: "#9C9C9C" };
   const label = (x: number, y: number, text: string, color: string, horz: "left" | "center" | "right", vert: "top" | "middle" | "bottom", offsetX: number, offsetY: number) =>
-    tvTextItems(tvTextLayout({ x, y, text, fs: 12, horz, vert, offsetX, offsetY }), color);
+    textLayoutItems(textLayout({ x, y, text, fs: 12, horz, vert, offsetX, offsetY }), color);
   const items: SceneItem[] = [{ t: "rect", x: left, y: top, w: Math.max(1, right - left), h: Math.max(1, bottom - top), fill: "transparent" }];
   h.forEach((lv, i) => {
     if (i > 0 && hO > 0) items.push({ t: "rect", x: left, y: Math.min(lv.y, h[i - 1].y), w: right - left, h: Math.abs(lv.y - h[i - 1].y), fill: lv.color, fillOpacity: hO, inert: true });
@@ -159,8 +159,8 @@ export function scenePitchfork(kind: string, pts: Pt[], selected: boolean, w: nu
   const g = pitchforkGeom(kind, pts);
   if (!g) return [];
   const medianFar = pitchforkExtendRight(g.pivot, g.dir, w);
-  // TV extendLines: the median and the level lines also run back from their
-  // start (extendleft).
+  // `extendLines`: the median and the level lines also run back from their
+  // start.
   const dl = Math.hypot(g.dir.x, g.dir.y) || 1;
   const back = (p: Pt): Pt => (s.extendLines ? { x: p.x - (g.dir.x / dl) * w * 4, y: p.y - (g.dir.y / dl) * w * 4 } : p);
   const dash = dashFor(s);

@@ -1,15 +1,15 @@
 /*
- * Long / short position (TV LineToolRiskReward, line-tool-risk-reward chunk):
- * the risk model behind the Inputs tab and the stats. Pure TS, shared by the
- * overlay renderer, the hit test / drag code and the Settings dialog.
+ * Long / short position: the risk model behind the Inputs tab and the stats.
+ * Pure TS, shared by the overlay renderer, the hit test / drag code and the
+ * Settings dialog.
  *
- * TV RiskRewardCalculator (point value 1, no account currency conversion):
+ * Risk / reward calculation (point value 1, no account currency conversion):
  *   riskSize  = percents: risk / 100 · accountSize; money: min(risk, account)
  *   qty       = min(riskSize / |entry − stop|, leverage · accountSize / entry)
- *   shown qty = _roundQty(qty / lotSize): "default" = floor (stocks), else
+ *   shown qty = roundQty(qty / lotSize): "default" = floor (stocks), else
  *               rounded to the chosen decimals ("0" = Integer)
- *   levels    = ticks from the entry (TV stores ticks; OpenTrader stores the
- *               price distance, ticks = distance / tick size)
+ *   levels    = the price distance from the entry (ticks = distance / tick
+ *               size)
  */
 import type { Drawing, DrawingStyle, PositionStatKey } from "../types";
 import type { Pt } from "../_shared";
@@ -17,8 +17,8 @@ import type { Coords } from "../coords";
 import { labelOrDefault } from "../labels";
 import { groupedText, percentText, shortText, signedText } from "../numbers";
 
-/** TV infoBlocks in the Stats list order, with their titles and factory
- *  visibility (all on except TP PL / SL PL). */
+/** The stats in list order, with their titles and factory visibility (all
+ *  on except TP PL / SL PL). */
 export const POSITION_STATS: ReadonlyArray<readonly [PositionStatKey, string, boolean]> = [
   ["tpPriceOffset", "TP price offset", true],
   ["tpPercentOffset", "TP percent offset", true],
@@ -39,23 +39,23 @@ export function positionStatOn(s: DrawingStyle, k: PositionStatKey): boolean {
   return v ?? POSITION_STATS.find((x) => x[0] === k)![2];
 }
 
-/** TV number formatting in the position labels: price values with the
- *  price precision and thousands commas ("1,000.00", minus U+2212), ticks
- *  with thousands commas ("5,108"), amounts as plain numbers. */
+/** Number formatting in the position labels: price values with the price
+ *  precision and thousands commas ("1,000.00", minus U+2212), ticks with
+ *  thousands commas ("5,108"), amounts as plain numbers. */
 function fmtGrouped(v: number, digits: number): string {
   return groupedText(v, digits);
 }
 
-/** Signed number with TV's minus sign (U+2212) — kept local so kinds/ does
+/** Signed number with the minus sign (U+2212) — kept local so kinds/ does
  *  not import from scene/. */
 function signedFixed(v: number, digits: number): string {
   return signedText(v, digits);
 }
 
-/** TV _createTargetLabel / _createStopLabel: offset price, percent (3
- *  decimals of |entry|), ticks, amount and PL, each when its stat is on;
- *  full mode "Target: …" / "Stop: …", ", Amount: …", ", PnL: …", compact
- *  mode the bare values joined by spaces. Empty = no label. */
+/** Target / stop label text: offset price, percent (3 decimals of |entry|),
+ *  ticks, amount and PL, each when its stat is on; full mode "Target: …" /
+ *  "Stop: …", ", Amount: …", ", PnL: …", compact mode the bare values joined
+ *  by spaces. Empty = no label. */
 export function positionLegText(
   s: DrawingStyle,
   leg: "tp" | "sl",
@@ -92,9 +92,9 @@ export function positionLegText(
   });
 }
 
-/** TV _createMiddleLabel: open / closed P&L (signed change), qty, risk /
- *  reward ratio; full "{Open|Closed} PnL: …, Qty: …" then "Risk/reward
- *  ratio: …" on a new line, compact "pnl ~ qty" then the ratio. */
+/** Middle label text: open / closed P&L (signed change), qty, risk / reward
+ *  ratio; full "{Open|Closed} PnL: …, Qty: …" then "Risk/reward ratio: …" on
+ *  a new line, compact "pnl ~ qty" then the ratio. */
 export function positionMiddleText(
   s: DrawingStyle,
   pnl: number | null,
@@ -121,7 +121,7 @@ export function positionMiddleText(
   });
 }
 
-/** TV factory inputs (properties defaults of the risk/reward tool). */
+/** Factory inputs of the position tools. */
 export const POSITION_DEFAULTS = { accountSize: 1000, risk: 25, lotSize: 1, leverage: 10000 } as const;
 
 /** Stop / profit price distances; drawings saved before the level model
@@ -136,21 +136,21 @@ export function positionLevels(d: Drawing, pip: number): { stop: number; profit:
   };
 }
 
-/** TV riskSize: the money at risk. */
+/** The money at risk. */
 export function positionRiskSize(s: DrawingStyle): number {
   const account = s.accountSize ?? POSITION_DEFAULTS.accountSize;
   if (s.riskDisplayMode === "money") return Math.min(s.riskAmount ?? (account * (s.riskPercent ?? POSITION_DEFAULTS.risk)) / 100, account);
   return ((s.riskPercent ?? POSITION_DEFAULTS.risk) / 100) * account;
 }
 
-/** TV _roundQty for a stock: "default" floors, a decimals count rounds. */
+/** Quantity rounding for a stock: "default" floors, a decimals count rounds. */
 export function roundQty(v: number, precision: string | undefined): number {
   if (!precision || precision === "default") return Math.floor(v);
   const k = Math.pow(10, parseInt(precision, 10));
   return Math.round(v * k) / k;
 }
 
-/** Raw qty (TV `qty`, drives the amounts) and the shown qty (stats). */
+/** Raw qty (`qty`, drives the amounts) and the shown qty (stats). */
 export function positionQty(s: DrawingStyle, entry: number, stop: number): { qty: number; shown: number } {
   const account = s.accountSize ?? POSITION_DEFAULTS.accountSize;
   const leverage = s.leverage ?? POSITION_DEFAULTS.leverage;
@@ -162,9 +162,9 @@ export function positionQty(s: DrawingStyle, entry: number, stop: number): { qty
   return { qty, shown: roundQty(qty / lot, s.qtyPrecision) };
 }
 
-/** TV prepare{Long,Short}{Stop,Profit}Price: the typed price rounded to the
- *  tick, kept at least one tick on its side of the entry; returns the level
- *  (price distance from the entry, a whole number of ticks). */
+/** A typed stop / profit price rounded to the tick, kept at least one tick
+ *  on its side of the entry; returns the level (price distance from the
+ *  entry, a whole number of ticks). */
 export function levelFromPrice(price: number, entry: number, pip: number, side: 1 | -1, leg: "stop" | "profit"): number {
   const base = 1 / pip;
   const r = Math.round(price * base) / base;
@@ -189,7 +189,7 @@ export function positionAnchors(
   const yTarget = coords?.priceToY(entry + sign * profit) ?? a.y - 40;
   const yStop = coords?.priceToY(entry - sign * stop) ?? a.y + 40;
   if (yTarget == null || yStop == null) return null;
-  // TV risk-reward anchors: entry, close (same y), stop and target at the
+  // Risk-reward anchors: entry, close (same y), stop and target at the
   // ENTRY x (the left edge of the box).
   return {
     anchors: [a, { x: b.x, y: a.y }, { x: a.x, y: yStop }, { x: a.x, y: yTarget }],
@@ -200,8 +200,7 @@ export function positionAnchors(
   };
 }
 
-/** TV risk-reward trade over the bars (RiskRewardCalculator, module 88161 +
- *  the long / short `_checkStopPrice`): actual entry = first bar from the
+/** Risk-reward trade over the bars: actual entry = first bar from the
  *  entry bar to the bar before the close point with low <= entry <= high;
  *  actual close = from that bar on, the first bar that hits the stop (long
  *  low <= stop, short high >= stop) else the target (long high >= target,

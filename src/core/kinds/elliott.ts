@@ -1,6 +1,6 @@
 /*
- * Elliott wave labels (TV line-tool-elliott, module 910357): where each label
- * sits and its hit box, shared by the scene and the hit test.
+ * Elliott wave labels: where each label sits and its hit box, shared by the
+ * scene and the hit test.
  */
 import type { Pt } from "../_shared";
 import type { Drawing } from "../types";
@@ -53,7 +53,7 @@ export type ElliottLabel = {
   deco: "" | "brackets" | "circle";
 };
 
-/** The labels shown, centred yOffset 10 + half the circle size off each
+/** The labels shown, centred 10px + half the circle size off each
  *  point; the side alternates along the wave, starting from the sign of
  *  p2.y − p1.y (1 = below). The "0" origin label shows only while the
  *  anchors do (`anchors`: hover / selection). */

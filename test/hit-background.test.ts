@@ -1,5 +1,5 @@
 // #30: a filled area hits only while its fill is drawn, and its fill ranks below the strokes,
-// handles and text of every drawing (TV background hits), so a filled shape on top never hides
+// handles and text of every drawing (background hits), so a filled shape on top never hides
 // the lines under it. The outline still hits with the fill off.
 // #31: the manager counts a fill only for touch; a mouse press on it passes through to the chart.
 // #32: a selected rectangle, circle or ellipse is grabbed by its fill.

@@ -1,18 +1,15 @@
 /*
- * Shift gestures of the drawing tools, ported from TradingView Desktop 3.4.1
- * (live bundles read 27/09/2026):
- *   - LineDataSource (module 688837): `snapPoint45Degree`, `_preparePoint`
- *     (placement: the new point snaps against the previous one), `setPoint`
- *     (anchor drag: point i against point i-1, point 0 against point 1) and the
- *     Shift body move `_alignPointHorizontallyOrVertically` (H/V lock).
- *   - per tool overrides: line-tool-rectangle (square snap, middle anchors),
- *     line-tool-ellipse (circle), line-tool-parallel-channel, line-tool-flat-
- *     bottom / line-tool-disjoint-channel (2nd point only), line-tool-gann-
- *     square ("Gann box": fixed increments), line-tool-gann-complex ("Gann
- *     square": keep the price-per-bar ratio), line-tool-rotated-rectangle.
- * Tools without `snapTo45DegreesAvailable` and without an override (pitchfork
+ * Shift gestures of the drawing tools:
+ *   - base rule: the 45° snap of a point against its neighbour (placement: the
+ *     new point snaps against the previous one; anchor drag: point i against
+ *     point i-1, point 0 against point 1) and the Shift body move (H/V lock).
+ *   - per tool rules: rectangle (square snap, middle anchors), ellipse
+ *     (circle), parallel channel, flat top/bottom and disjoint channel (2nd
+ *     point only), Gann box (fixed increments), Gann square (keep the
+ *     price-per-bar ratio), rotated rectangle.
+ * Tools outside `SNAP_45_KINDS` and without a rule of their own (pitchfork
  * family, triangle, fib extension, bar pattern, volume profile...) have no
- * Shift rule in TV.
+ * Shift rule.
  */
 import type { Time } from "lightweight-charts";
 import { bboxCorners, type Pt } from "../_shared";
@@ -21,17 +18,14 @@ import type { DataPoint, Drawing, DrawingKind } from "../types";
 import type { DragState } from "./drag";
 import { projectPoint, replaceDrawingPoints, unproject } from "./project";
 
-/** Kinds whose TV class returns `snapTo45DegreesAvailable() === true` with the
- *  base LineDataSource rule (placement + anchor drag). The trend-line chunk
- *  covers trend line, ray, extended line, info line and arrow. */
+/** Kinds that take the base 45° snap rule (placement + anchor drag). */
 export const SNAP_45_KINDS = new Set<DrawingKind>([
   "trend-line", "ray", "extended-line", "info-line", "arrow", "trend-angle",
   "arrow-marker", "circle", "fib-circles", "fib-speed-resistance-fan",
   "price-note", "note", "rotated-rectangle",
 ]);
 
-/** Kinds where only the SECOND placed point snaps (TV overrides
- *  `addPoint` / `setLastPoint`). */
+/** Kinds where only the SECOND placed point snaps. */
 const SECOND_POINT_ONLY = new Set<DrawingKind>(["parallel-channel", "flat-top-bottom", "disjoint-channel"]);
 
 type Bar = { i: number; time: Time; x: number };
@@ -42,18 +36,17 @@ function barAtIndex(c: Coords, i: number): Bar | null {
   return time == null || x == null ? null : { i, time, x };
 }
 
-/** TV `Math.round(timeScale.coordinateToIndex(x))`. */
 function barAtX(c: Coords, x: number): Bar | null {
   const t = c.xToTime(x);
   const i = t == null ? null : c.timeToBarIndex(t);
   return i == null ? null : barAtIndex(c, i);
 }
 
-/** TV LineDataSource.snapPoint45Degree: the direction from `ref` to `p` (screen
- *  px) rounds to one of 8 (45° steps). Horizontal keeps the bar and takes the
- *  reference price; vertical keeps the price and takes the reference bar; a
- *  diagonal takes the leg hypot/√2, rounds it to a whole bar and derives the
- *  price from the real pixel width of that bar distance. */
+/** 45° snap: the direction from `ref` to `p` (screen px) rounds to one of 8
+ *  (45° steps). Horizontal keeps the bar and takes the reference price;
+ *  vertical keeps the price and takes the reference bar; a diagonal takes the
+ *  leg hypot/√2, rounds it to a whole bar and derives the price from the real
+ *  pixel width of that bar distance. */
 export function snapPoint45(c: Coords, p: DataPoint, ref: DataPoint): DataPoint {
   const r = c.timeToX(ref.time);
   const px = c.timeToX(p.time);
@@ -76,7 +69,7 @@ export function snapPoint45(c: Coords, p: DataPoint, ref: DataPoint): DataPoint 
   return price == null ? p : { time: b.time, price };
 }
 
-/** TV Rectangle.snapPoint45Degree override: always a square around `ref` —
+/** Square snap of the rectangle: always a square around `ref` —
  *  side = max(|dx|, |dy|) rounded to a whole bar, height = that bar width. */
 export function snapPointSquare(c: Coords, p: DataPoint, ref: DataPoint): DataPoint {
   const a = projectPoint(c, p);
@@ -91,7 +84,7 @@ export function snapPointSquare(c: Coords, p: DataPoint, ref: DataPoint): DataPo
   return price == null ? p : { time: b.time, price };
 }
 
-// ── Gann box fixed increments (line-tool-gann-square `xe` / `we`) ────────────
+// ── Gann box fixed increments ────────────────────────────────────────────────
 const XE = [4.5, 9, 11.25, 18, 22.5, 36, 45];
 const WE: number[] = (() => {
   const e: number[] = [];
@@ -109,7 +102,7 @@ const WE: number[] = (() => {
   return e.sort((a, b) => a - b);
 })();
 
-/** TV `_alignPointsFixedIncrement`: the bar distance to `ref` moves to the next
+/** Gann box fixed increments: the bar distance to `ref` moves to the next
  *  value of the Gann bar table (4.5, 9, 11.25, 18, 22.5, 36 × 10^k, rounded),
  *  the price distance to the smallest of 4.5 / 9 / 11.25 / 18 / 22.5 / 36 / 45
  *  × 10^k that is >= it (raw price units). */
@@ -144,19 +137,19 @@ export function gannFixedIncrement(c: Coords, p: DataPoint, ref: DataPoint): Dat
   return { time, price };
 }
 
-/** TV Ellipse `_calcPoint2`: the minor-axis point, on the perpendicular of the
- *  p0-p1 diameter at its middle, `radius` px away (default half the diameter
- *  = a circle). */
+/** Minor-axis point of the ellipse, on the perpendicular of the p0-p1
+ *  diameter at its middle, `radius` px away (default half the diameter = a
+ *  circle). */
 export function ellipsePoint2(c: Coords, a: Pt, b: Pt, radius?: number): DataPoint | null {
   const ang = Math.atan2(b.y - a.y, b.x - a.x) + Math.PI / 2;
   const r = radius ?? Math.hypot(b.x - a.x, b.y - a.y) / 2;
   return unproject(c, { x: (a.x + b.x) / 2 + Math.cos(ang) * r, y: (a.y + b.y) / 2 + Math.sin(ang) * r });
 }
 
-/** Shift while placing (TV `_preparePoint` / `addPoint` per tool). `placed` =
- *  the committed points (>= 1). Returns the constrained new point; for the
- *  ellipse also the minor-axis point that completes it as a circle (TV adds it
- *  at once, so the ellipse ends after 2 clicks). */
+/** Shift while placing. `placed` = the committed points (>= 1). Returns the
+ *  constrained new point; for the ellipse also the minor-axis point that
+ *  completes it as a circle (added at once, so the ellipse ends after 2
+ *  clicks). */
 export function shiftPlacementPoint(
   kind: DrawingKind,
   placed: DataPoint[],
@@ -179,9 +172,9 @@ export function shiftPlacementPoint(
   return { point: p };
 }
 
-/** TV Shift body move (`_alignPointHorizontallyOrVertically`): from the drag
- *  start, below 10 px on both axes the move is free, else it keeps only the
- *  larger axis (a tie moves horizontally). Decided again on every move. */
+/** Shift body move: from the drag start, below 10 px on both axes the move is
+ *  free, else it keeps only the larger axis (a tie moves horizontally).
+ *  Decided again on every move. */
 export function lockAxisDelta(dx: number, dy: number): { dx: number; dy: number } {
   const ax = Math.abs(dx);
   const ay = Math.abs(dy);
@@ -194,9 +187,9 @@ function screenOf(c: Coords, dp: DataPoint | null, fallback: Pt): Pt {
   return (dp && projectPoint(c, dp)) || fallback;
 }
 
-/** Shift on an ANCHOR drag (TV `setPoint` per tool). Either adjusts the cursor
- *  the regular anchor path then applies (`cursor`), or returns the finished
- *  drawing (`drawing`, for rules that also rewrite other points). */
+/** Shift on an ANCHOR drag. Either adjusts the cursor the regular anchor path
+ *  then applies (`cursor`), or returns the finished drawing (`drawing`, for
+ *  rules that also rewrite other points). */
 export function shiftAnchorDrag(
   state: DragState,
   cursor: Pt,
@@ -225,8 +218,8 @@ export function shiftAnchorDrag(
   };
   switch (d.kind) {
     case "circle": {
-      // TV: the centre anchor is a MovePoint (a body move → H/V lock); the
-      // radius point snaps 45° around the centre.
+      // The centre anchor moves the whole circle (a body move → H/V lock);
+      // the radius point snaps 45° around the centre.
       if (idx === 1) return snapTo(pts[0]);
       if (idx === 0 && S[0]) {
         const l = lockAxisDelta(cursor.x - S[0].x, cursor.y - S[0].y);
@@ -235,12 +228,12 @@ export function shiftAnchorDrag(
       return { cursor };
     }
     case "rotated-rectangle":
-      // Ends against each other; the 4 corners map to TV point 2 (vs point 1).
+      // Ends against each other; the 4 corners map to point 2 (vs point 1).
       if (idx === 0) return snapTo(pts[1]);
       return snapTo(pts[idx === 1 ? 0 : 1]);
     case "parallel-channel": {
-      // TV `_snapPointBeforeChange`: 0/1 against the other end, 2 against the
-      // virtual point 3 (p1 + channel offset), 3 against point 2.
+      // 0/1 snap against the other end, 2 against the virtual point 3
+      // (p1 + channel offset), 3 against point 2.
       const [aS, bS, cS] = S;
       if (!aS || !bS || !cS) return { cursor };
       const p3S = { x: bS.x + cS.x - aS.x, y: bS.y + cS.y - aS.y };
@@ -253,7 +246,7 @@ export function shiftAnchorDrag(
     }
     case "flat-top-bottom":
     case "disjoint-channel":
-      // TV: only anchor 1 snaps (against point 0).
+      // Only anchor 1 snaps (against point 0).
       return idx === 1 ? snapTo(pts[0]) : { cursor };
     case "ellipse":
       return { cursor, drawing: idx <= 1 ? ellipseAnchorDrag(state, cursor, c, true) : undefined };
@@ -278,11 +271,11 @@ export function shiftAnchorDrag(
   return { cursor };
 }
 
-/** TV Ellipse.setPoint for anchors 0 / 1: the dragged end (snapped 45° with
- *  Shift), then point 2 rebuilt on the perpendicular — half the diameter with
- *  Shift (a circle), else the minor radius at drag start. With Shift and a
- *  vertical diameter, `_fixVerticalDiameterPoints` sets the moved end's price
- *  so the diameter = 2 × the p2 offset. */
+/** Ellipse anchors 0 / 1: the dragged end (snapped 45° with Shift), then
+ *  point 2 rebuilt on the perpendicular — half the diameter with Shift (a
+ *  circle), else the minor radius at drag start. With Shift and a vertical
+ *  diameter, the moved end's price is set so the diameter = 2 × the p2
+ *  offset. */
 export function ellipseAnchorDrag(
   state: DragState,
   cursor: Pt,
@@ -304,7 +297,7 @@ export function ellipseAnchorDrag(
   const a = projectPoint(c, pts[0]);
   const b = projectPoint(c, pts[1]);
   if (!a || !b) return null;
-  // Minor radius at drag start (TV `_radius2` = distance of p2 to line p0-p1).
+  // Minor radius at drag start (distance of p2 to line p0-p1).
   const ux = b0.x - a0.x;
   const uy = b0.y - a0.y;
   const ul = Math.hypot(ux, uy) || 1;
@@ -328,9 +321,9 @@ export function ellipseAnchorDrag(
   return replaceDrawingPoints(d, pts);
 }
 
-/** TV Gann square ("GannComplex") setPoint with Shift: the dragged end keeps
- *  its side of the other end and the stored price-per-bar ratio (here the
- *  ratio at drag start): price = other ± |Δbars| · ratio. */
+/** Gann square anchor drag with Shift: the dragged end keeps its side of the
+ *  other end and the price-per-bar ratio of the drag start:
+ *  price = other ± |Δbars| · ratio. */
 function gannSquareKeepRatio(state: DragState, cursor: Pt, c: Coords): Drawing | null {
   const d = state.start;
   if (state.mode.hit !== "handle") return null;
@@ -350,13 +343,12 @@ function gannSquareKeepRatio(state: DragState, cursor: Pt, c: Coords): Drawing |
   return replaceDrawingPoints(d, pts);
 }
 
-/** TV Rectangle middle anchors with Shift. Left / right (OT 7 / 5,
- *  `_correctRightLeftMiddlePoint`): the edge follows the cursor and the height
- *  changes by the same pixels, split between top and bottom. Top / bottom
- *  (OT 4 / 6, `_correctTopBottomMiddlePoint`): TV moves both side edges out by
- *  whole bars and the dragged edge by the pixel width of those bars; TV applies
- *  it step by step on each move, here its end state from the drag start:
- *  k = round(cursor distance / bar spacing) bars on each side. */
+/** Rectangle middle anchors with Shift. Left / right (handles 7 / 5): the
+ *  edge follows the cursor and the height changes by the same pixels, split
+ *  between top and bottom. Top / bottom (handles 4 / 6): both side edges move
+ *  out by whole bars and the dragged edge by the pixel width of those bars,
+ *  computed from the drag start: k = round(cursor distance / bar spacing)
+ *  bars on each side. */
 function rectangleMiddleShift(state: DragState, cursor: Pt, c: Coords): Drawing | null {
   const d = state.start;
   if (state.mode.hit !== "handle") return null;

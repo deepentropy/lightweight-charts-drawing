@@ -4,15 +4,15 @@
 import type { Pt } from "./_shared";
 
 /** Rotated rectangle corners.
- *  fmt 2 (TV line-tool-rotated-rectangle): p0→p1 is the CENTRE line, the half
- *  width is p2's distance to it; corners = p0/p1 ± perp·d.
+ *  fmt 2: p0→p1 is the CENTRE line, the half width is p2's distance to it;
+ *  corners = p0/p1 ± perp·d.
  *  Older entries: p0→p1 is one side and p2 sets the perpendicular offset. */
 export function rotatedRectCorners(pts: Pt[], fmt2: boolean): Pt[] {
   const [a, b, c] = pts;
   const dx = b.x - a.x;
   const dy = b.y - a.y;
   const len = Math.hypot(dx, dy) || 1;
-  // TV perp = (dy, −dx) normalised.
+  // Perp = (dy, −dx) normalised.
   const nx = dy / len;
   const ny = -dx / len;
   if (fmt2) {
