@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.11.3 (15/12/2026)
+
+### Changed
+
+- The package description and keywords, README, demo, tool list and source comments describe the library in its own
+  terms (#44). Internal text layout helpers have descriptive names (`kinds/text-layout.ts`); the package entry and the
+  saved JSON format are unchanged.
+- Position tools: the three small images of the forecast marks (clock, success, failure) are redrawn at the same sizes.
+
 ## 0.11.2 (01/12/2026)
 
 ### Fixed
