@@ -13,7 +13,7 @@ import { HANDLE_RADIUS } from "../core/_shared";
 import type { Paint, SceneItem, Shadow } from "../core/scene/types";
 
 /** Anchor ring colour (blue #1e53e5), the same for every drawing. */
-export const TV_ANCHOR_COLOR = "#1e53e5";
+export const ANCHOR_COLOR = "#1e53e5";
 
 export type AnchorStyle = {
   /** Chart background at a y (the anchor fill). */
@@ -365,7 +365,7 @@ function drawAnchors(ctx: Ctx, pts: Pt[], squares: readonly number[] | undefined
     const square = !!squares?.includes(i);
     ctx.save();
     if (a.hovered === i) {
-      ctx.strokeStyle = withAlpha(TV_ANCHOR_COLOR, 0.2);
+      ctx.strokeStyle = withAlpha(ANCHOR_COLOR, 0.2);
       ctx.lineWidth = 3;
       const ring = new Path2D();
       if (square) roundRect(ring, p.x - HANDLE_RADIUS - 1.5, p.y - HANDLE_RADIUS - 1.5, 2 * HANDLE_RADIUS + 3, 2 * HANDLE_RADIUS + 3, 4.5, 4.5);
@@ -379,7 +379,7 @@ function drawAnchors(ctx: Ctx, pts: Pt[], squares: readonly number[] | undefined
     } else body.arc(p.x, p.y, HANDLE_RADIUS - sw / 2, 0, Math.PI * 2);
     ctx.fillStyle = a.fillAt(p.y);
     ctx.fill(body);
-    ctx.strokeStyle = TV_ANCHOR_COLOR;
+    ctx.strokeStyle = ANCHOR_COLOR;
     ctx.lineWidth = sw;
     ctx.stroke(body);
     ctx.restore();

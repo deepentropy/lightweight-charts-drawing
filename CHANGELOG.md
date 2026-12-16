@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.12.0 (16/12/2026)
+
+### Changed (breaking)
+
+- The exported anchor colour constant is `ANCHOR_COLOR` (#45): it drops the prefix that carried another product's
+  initials. Same value; change the name in your imports.
+
 ## 0.11.3 (15/12/2026)
 
 ### Changed

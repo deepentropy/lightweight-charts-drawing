@@ -12,7 +12,7 @@
 // ============ Runtime ============
 export { DrawingManager, type DrawingManagerEvents, type DrawingManagerOptions, type MagnetMode, type TableOp } from "./runtime/manager";
 export { makeCoords, timeToXFallback, type FutureAxis } from "./runtime/coords";
-export { drawScene, TV_ANCHOR_COLOR, type AnchorStyle, type CanvasSceneOptions } from "./runtime/scene-canvas";
+export { drawScene, ANCHOR_COLOR, type AnchorStyle, type CanvasSceneOptions } from "./runtime/scene-canvas";
 
 // ============ Core model ============
 export {
