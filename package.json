@@ -1,6 +1,6 @@
 {
   "name": "lightweight-charts-drawing",
-  "version": "0.12.0",
+  "version": "0.12.1",
   "description": "Drawing tools for lightweight-charts v5: 86 tools (trend lines, channels, Fibonacci, Gann, patterns, positions, text) with selection, editing and JSON save / restore",
   "type": "module",
   "main": "./dist/lightweight-charts-drawing.umd.cjs",

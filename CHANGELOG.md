@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.12.1 (16/12/2026)
+
+### Changed
+
+- Demo and tool list (#46): the Elliott tools are titled impulse, correction, triangle, double combination and triple
+  combination; Crossline in one word. Titles only, the tool kinds are unchanged.
+
 ## 0.12.0 (16/12/2026)
 
 ### Changed (breaking)

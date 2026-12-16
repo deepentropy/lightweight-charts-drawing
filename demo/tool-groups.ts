@@ -14,7 +14,7 @@ export const TOOL_GROUPS: ToolGroup[] = [
       { kind: "horizontal-line", title: "Horizontal line", placement: "1 click" },
       { kind: "horizontal-ray", title: "Horizontal ray", placement: "1 click" },
       { kind: "vertical-line", title: "Vertical line", placement: "1 click" },
-      { kind: "cross-line", title: "Cross line", placement: "1 click" },
+      { kind: "cross-line", title: "Crossline", placement: "1 click" },
     ] },
     { header: "Channels", tools: [
       { kind: "parallel-channel", title: "Parallel channel", placement: "3 clicks" },
@@ -60,11 +60,11 @@ export const TOOL_GROUPS: ToolGroup[] = [
       { kind: "three-drives-pattern", title: "Three drives pattern", placement: "7 clicks" },
     ] },
     { header: "Elliott waves", tools: [
-      { kind: "elliott-impulse", title: "Elliott impulse wave (1\u00b72\u00b73\u00b74\u00b75)", placement: "6 clicks" },
-      { kind: "elliott-correction", title: "Elliott correction wave (A\u00b7B\u00b7C)", placement: "4 clicks" },
-      { kind: "elliott-triangle", title: "Elliott triangle wave (A\u00b7B\u00b7C\u00b7D\u00b7E)", placement: "6 clicks" },
-      { kind: "elliott-double-combo", title: "Elliott double combo wave (W\u00b7X\u00b7Y)", placement: "4 clicks" },
-      { kind: "elliott-triple-combo", title: "Elliott triple combo wave (W\u00b7X\u00b7Y\u00b7X\u00b7Z)", placement: "6 clicks" },
+      { kind: "elliott-impulse", title: "Elliott impulse (1\u00b72\u00b73\u00b74\u00b75)", placement: "6 clicks" },
+      { kind: "elliott-correction", title: "Elliott correction (A\u00b7B\u00b7C)", placement: "4 clicks" },
+      { kind: "elliott-triangle", title: "Elliott triangle (A\u00b7B\u00b7C\u00b7D\u00b7E)", placement: "6 clicks" },
+      { kind: "elliott-double-combo", title: "Elliott double combination (W\u00b7X\u00b7Y)", placement: "4 clicks" },
+      { kind: "elliott-triple-combo", title: "Elliott triple combination (W\u00b7X\u00b7Y\u00b7X\u00b7Z)", placement: "6 clicks" },
     ] },
     { header: "Cycles", tools: [
       { kind: "cyclic-lines", title: "Cyclic lines", placement: "2 clicks" },

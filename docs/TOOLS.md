@@ -20,7 +20,7 @@ the `kind` of a saved drawing.
 | Horizontal line | `horizontal-line` | 1 click | Alt + H |
 | Horizontal ray | `horizontal-ray` | 1 click | Alt + J |
 | Vertical line | `vertical-line` | 1 click | Alt + V |
-| Cross line | `cross-line` | 1 click | Alt + C |
+| Crossline | `cross-line` | 1 click | Alt + C |
 
 ## Trend tools / Channels
 
@@ -80,11 +80,11 @@ the `kind` of a saved drawing.
 
 | Tool | kind | Placement | Hotkey |
 |---|---|---|---|
-| Elliott impulse wave (1·2·3·4·5) | `elliott-impulse` | 6 clicks |  |
-| Elliott correction wave (A·B·C) | `elliott-correction` | 4 clicks |  |
-| Elliott triangle wave (A·B·C·D·E) | `elliott-triangle` | 6 clicks |  |
-| Elliott double combo wave (W·X·Y) | `elliott-double-combo` | 4 clicks |  |
-| Elliott triple combo wave (W·X·Y·X·Z) | `elliott-triple-combo` | 6 clicks |  |
+| Elliott impulse (1·2·3·4·5) | `elliott-impulse` | 6 clicks |  |
+| Elliott correction (A·B·C) | `elliott-correction` | 4 clicks |  |
+| Elliott triangle (A·B·C·D·E) | `elliott-triangle` | 6 clicks |  |
+| Elliott double combination (W·X·Y) | `elliott-double-combo` | 4 clicks |  |
+| Elliott triple combination (W·X·Y·X·Z) | `elliott-triple-combo` | 6 clicks |  |
 
 ## Patterns / Cycles
 
