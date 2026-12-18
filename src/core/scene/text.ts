@@ -46,6 +46,13 @@ export function signedFixed(v: number, digits: number): string {
   return signedText(v, digits);
 }
 
+/** Seconds from bar time `t0` to `t1` for a time span label. Daily and longer bars are stamped at the exchange's
+ *  midnight, so two of them across a daylight saving change are a whole number of days and an hour apart: the span
+ *  reads whole days there (162d, not 161d 23h). */
+export function spanSeconds(t0: number, t1: number, intraday: boolean): number {
+  return intraday ? t1 - t0 : Math.round((t1 - t0) / 86400) * 86400;
+}
+
 /** Time span: "1d 21h 30m", zero parts omitted. */
 export function timeSpanText(seconds: number): string {
   const neg = seconds < 0;

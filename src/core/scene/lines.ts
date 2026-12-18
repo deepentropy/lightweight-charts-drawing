@@ -12,7 +12,7 @@ import { percentText, shortText } from "../numbers";
 import type { Drawing, DrawingStyle } from "../types";
 import { textLayout } from "../kinds/text-layout";
 import type { Scene, SceneItem } from "./types";
-import { channelLabelCutPoly, channelLabelItems, measureText, signedFixed, textCrossesLine, textLayoutItems, timeSpanText } from "./text";
+import { channelLabelCutPoly, channelLabelItems, measureText, signedFixed, spanSeconds, textCrossesLine, textLayoutItems, timeSpanText } from "./text";
 
 /** Square (one-axis) anchor indices per tool. */
 export const SQUARE_ANCHORS = {
@@ -80,7 +80,7 @@ export function lineStatRows(d: Drawing, a: Pt, b: Pt, s: DrawingStyle, coords: 
     if (showDate) {
       const aSec = timeToSec(p0.time);
       const bSec = timeToSec(p1.time);
-      const seconds = aSec != null && bSec != null ? bSec - aSec : null;
+      const seconds = aSec != null && bSec != null ? spanSeconds(aSec, bSec, coords?.timeInfo().intraday ?? true) : null;
       if (seconds != null) {
         const span = timeSpanText(seconds);
         if (span || coords?.formatLabel) {

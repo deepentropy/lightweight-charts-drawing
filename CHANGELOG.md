@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.12.2 (18/12/2026)
+
+### Fixed
+
+- Time span labels (#47): on daily and longer charts the date range, the trend line stats and the forecast read whole
+  days across a daylight saving change (162d, not 161d 23h).
+
 ## 0.12.1 (16/12/2026)
 
 ### Changed

@@ -13,7 +13,7 @@ import { positionAnchors, positionLegText, positionMiddleText, positionQty, posi
 import { forecastArcSamples, forecastStatus } from "../kinds/data-series";
 import { FORECAST_CLOCK_ICON, FORECAST_FAILURE_ICON, FORECAST_SUCCESS_ICON } from "../kinds/forecast-icons";
 import type { Scene, SceneItem } from "./types";
-import { measureText, measureTextBold, signedFixed, timeSpanText } from "./text";
+import { measureText, measureTextBold, signedFixed, spanSeconds, timeSpanText } from "./text";
 import { rangeArrowPath, SQUARE_ANCHORS } from "./lines";
 
 /** Position stats label: 12px text, box padding 4 × fs/3, corner radius 4,
@@ -280,7 +280,7 @@ export function sceneForecast(d: Drawing, pts: Pt[], selected: boolean, w: numbe
   const t1 = timeToSec(d.points[1].time);
   // Texts: target "1.74 (7.04%) in 1d 21h 30m" /
   // "26.40 [clock] 2026-09-02  11:30"; source "24.67" / "2026-08-31 14:00".
-  const seconds = t0 != null && t1 != null ? t1 - t0 : null;
+  const seconds = t0 != null && t1 != null ? spanSeconds(t0, t1, coords?.timeInfo().intraday ?? true) : null;
   const span = seconds != null ? timeSpanText(seconds) : "";
   const pip = coords?.pipSize() ?? 0.01;
   const digits = Math.max(0, Math.min(8, Math.round(-Math.log10(pip))));

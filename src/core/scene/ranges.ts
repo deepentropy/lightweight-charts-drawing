@@ -16,7 +16,7 @@ import { percentText, shortText } from "../numbers";
 import type { Drawing, DrawingStyle } from "../types";
 import { barsBetween } from "../kinds/data-series";
 import type { Scene, SceneItem, Shadow } from "./types";
-import { labelBoxPolygon, measureText, signedFixed, textCrossesLine, timeSpanText, shortVolume } from "./text";
+import { labelBoxPolygon, measureText, signedFixed, spanSeconds, textCrossesLine, timeSpanText, shortVolume } from "./text";
 import { rangeArrowPath } from "./lines";
 
 const RANGE_LABEL_BG = "#2e2e2e";
@@ -100,7 +100,7 @@ export function rangeLabelLines(d: Drawing, s: DrawingStyle, coords: Coords | nu
       bits.push({ kind: "bars", part: labelPart(coords, { id: "bars-range", text: barsText, bars: nBars }) });
     }
     if (f && t0 != null && t1 != null) {
-      const seconds = t1 - t0;
+      const seconds = spanSeconds(t0, t1, coords?.timeInfo().intraday ?? true);
       const span = timeSpanText(seconds);
       bits.push({ kind: "span", part: labelPart(coords, { id: "time-span", text: span, seconds }) });
     }
