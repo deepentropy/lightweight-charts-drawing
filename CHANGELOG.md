@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- Pattern and Elliott tools: the placement preview is the real tool over the points placed so far
+  plus the cursor, instead of a bare line. The fills, ratios and labels of the legs that already
+  exist show while the next point is aimed (XABCD: the X-A-B triangle and its ratio before B is
+  clicked). The cursor does not stand in for the other missing points, so no zero leg or `∞` ratio
+  shows. The triangle pattern keeps a lettered line until it has all its points. Head and shoulders
+  shows the captions of the finished drawing, through `formatLabel`. The stored drawing is unchanged.
+
 ## 0.12.2 (18/12/2026)
 
 ### Fixed
