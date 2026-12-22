@@ -89,14 +89,15 @@ export function scenePin(d: Drawing, p: Pt, active: boolean, w: number, coords: 
   return out;
 }
 
-/** Note: 2 points — a 1px leader line P0→P1 in the line colour (#DBDBDB), a
- *  dot at P0 (radius 2, 1px #1f1f1f ring) and the text box at P1
- *  (kinds/text-tools noteLayout): 14px #DBDBDB text on #2E2E2E, radius 4,
- *  shadow rgba(0,0,0,0.4) blur 4 offset 2. */
+/** Note: 2 points — a 1px leader line P0→P1 in the
+ *  line colour (#DBDBDB), a dot at P0 (radius 2, 1px #1f1f1f ring) and the
+ *  text box at P1 (kinds/text-tools noteLayout): 14px #DBDBDB text on
+ *  #2E2E2E, radius 4, shadow rgba(0,0,0,0.4) blur 4 offset 2. One `pre` text
+ *  item per line of the text, from the box top + 6, fs apart. */
 export function sceneTextNote(d: Drawing, pts: Pt[], selected: boolean, s: DrawingStyle, coords: Coords | null = null): Scene {
   const [a, b] = pts;
   if (!b) return [];
-  const { txt, faint, fs, box } = noteLayout(d, s, a, b, coords);
+  const { lines, faint, fs, box } = noteLayout(d, s, a, b, coords);
   const x = box.left;
   const y = box.top;
   const boxW = box.width;
@@ -114,10 +115,10 @@ export function sceneTextNote(d: Drawing, pts: Pt[], selected: boolean, s: Drawi
       strokeWidth: s.drawBorder ? 1 : undefined,
       shadow: s.fillBackground === false && !s.drawBorder ? undefined : BOX_SHADOW,
     },
-    {
-      t: "text", x: x + 8, y: y + boxH / 2, text: txt, size: fs, weight: s.bold ? 700 : 400, fontStyle: s.italic ? "italic" : "normal",
-      fill: s.textColor ?? "#dbdbdb", baseline: "central", opacity: faint ? 0.6 : 1,
-    },
+    ...lines.map((line, k): SceneItem => ({
+      t: "text", x: x + 8, y: y + 6 + fs / 2 + k * fs, text: line, size: fs, weight: s.bold ? 700 : 400, fontStyle: s.italic ? "italic" : "normal",
+      fill: s.textColor ?? "#dbdbdb", baseline: "central", opacity: faint ? 0.6 : 1, pre: true,
+    })),
   ];
   if (selected) out.push({ t: "anchors", pts });
   return out;

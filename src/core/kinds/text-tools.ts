@@ -30,15 +30,18 @@ export function annText(d: Drawing, coords?: LabelHost): { txt: string; faint: b
   return { txt: has ? d.text! : caption(coords, TEXT_PLACEHOLDER[d.kind] ?? "Text"), faint: !has };
 }
 
-/** Note text box at P1: text width + 16 by fs + 12 (padding 8 x 6). The box
- *  side follows the P0 → P1 direction: up → centred above P1, right → starts
- *  at P1, down → centred below P1, left → ends at P1. Shared by the scene and
- *  the hit test. */
+/** Note text box at P1: widest line + 16 by lines x fs
+ *  + 12 (padding 8 x 6), the width measured with bold / italic. The text is
+ *  split at line breaks (`\r\n`, `\r`, `\n`), one line each.
+ *  The box side follows the P0 → P1 direction: up →
+ *  centred above P1, right → starts at P1, down → centred below P1, left →
+ *  ends at P1. Shared by the scene and the hit test. */
 export function noteLayout(d: Drawing, s: DrawingStyle, a: Pt, b: Pt, coords?: LabelHost) {
   const { txt, faint } = annText(d, coords);
   const fs = s.fontSize ?? 14;
-  const boxW = measureTextStyled(txt, fs, false, false) + 16;
-  const boxH = fs + 12;
+  const lines = txt.split(/\r\n|\r|\n/);
+  const boxW = Math.max(...lines.map((l) => measureTextStyled(l, fs, !!s.bold, !!s.italic))) + 16;
+  const boxH = lines.length * fs + 12;
   const ang = Math.round((180 * Math.atan2(b.y - a.y, b.x - a.x)) / Math.PI);
   let x = b.x;
   let y = b.y - boxH / 2;
@@ -53,7 +56,7 @@ export function noteLayout(d: Drawing, s: DrawingStyle, a: Pt, b: Pt, coords?: L
   } else {
     x = b.x - boxW;
   }
-  return { txt, faint, fs, box: { left: x, top: y, width: boxW, height: boxH } };
+  return { txt, lines, faint, fs, box: { left: x, top: y, width: boxW, height: boxH } };
 }
 export function toolText(d: Drawing, coords?: LabelHost): { text: string; faint: boolean } {
   return d.text ? { text: d.text, faint: false } : { text: caption(coords, TEXT_TOOL_PLACEHOLDER), faint: true };

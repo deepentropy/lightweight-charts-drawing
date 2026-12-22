@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- Note: every line of the text is drawn, one under another (line breaks were drawn as spaces). The
+  box and its hit area grow with the line count, and the box is measured with bold / italic. A plain
+  one-line note is unchanged.
+
 ## 0.12.2 (18/12/2026)
 
 ### Fixed
