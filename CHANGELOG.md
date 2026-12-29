@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- `clampToPane`: a brush or highlighter stroke is kept inside the pane too; it follows the pane edge while the pointer
+  is outside.
+
 ## 0.12.2 (18/12/2026)
 
 ### Fixed

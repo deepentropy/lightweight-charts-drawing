@@ -62,7 +62,7 @@ intraday of date labels), `stayInDrawingMode` (the tool stays armed after a plac
 (place the first two points of a tool by press, drag, release; a movement under 3 px is a click,
 so click-click still works; default `false`), `clampToPane`
 (a pending placement accepts a press outside the pane and clamps it to the pane edge; the
-pointer of a drag and the placement preview are kept inside the pane; default `false`), `interactive`
+pointer of a drag, a brush / highlighter stroke and the placement preview are kept inside the pane; default `false`), `interactive`
 (default `true`; `false` = view-only: drawings paint but take no pointer input and no key action
 (Escape, Delete / Backspace), and no event is stopped, so the chart pans over them;
 `setInteractive(false)` also clears the selection and a half-placed drawing), `touchHitTolerance`

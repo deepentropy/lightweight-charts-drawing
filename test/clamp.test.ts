@@ -1,5 +1,5 @@
 // clampToPane: a pending placement accepts a press outside the pane and clamps it to the pane edge; the preview,
-// a dragToPlace release and the drag pointer are clamped too. Option off, or no placement pending: a press outside
+// a dragToPlace release, a freehand stroke and the drag pointer are clamped too. Option off, or no placement pending: a press outside
 // the pane is ignored.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ptr, setup, withSelectedLine } from "./pointer-harness";
@@ -91,6 +91,26 @@ describe("drags", () => {
     s.doc.dispatchEvent(ptr("pointermove", "mouse", 200, 900));
     s.doc.dispatchEvent(ptr("pointerup", "mouse", 200, 900));
     expect(first(s, id)[0]).toEqual({ time: 100, price: 50 });
+  });
+});
+
+describe("freehand strokes", () => {
+  const stroke = (kind: "brush" | "highlighter", o: { clampToPane?: boolean }) => {
+    const s = setup(o);
+    s.dm.setTool(kind);
+    s.el.dispatchEvent(ptr("pointerdown", "mouse", 100, 400));
+    // Out below the pane, along it, then back inside.
+    for (const [x, y] of [[120, 450], [140, 650], [160, 700], [180, 480]]) s.doc.dispatchEvent(ptr("pointermove", "mouse", x, y));
+    s.doc.dispatchEvent(ptr("pointerup", "mouse", 180, 480));
+    return pts(s)[0].map((p) => [p.time, p.price]);
+  };
+
+  it.each(["brush", "highlighter"] as const)("option on: a %s stroke follows the pane edge while the pointer is outside", (kind) => {
+    expect(stroke(kind, { clampToPane: true })).toEqual([[100, 100], [120, 50], [140, 0], [160, 0], [180, 20]]);
+  });
+
+  it("option off: the stroke leaves the pane", () => {
+    expect(stroke("brush", {})).toEqual([[100, 100], [120, 50], [140, -150], [160, -200], [180, 20]]);
   });
 });
 

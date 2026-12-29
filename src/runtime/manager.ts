@@ -64,8 +64,8 @@ export type DrawingManagerOptions = {
    *  still works. Default false (click placement only). */
   dragToPlace?: boolean;
   /** Keep a placement inside the pane: with a point pending, a press outside the pane is
-   *  accepted and lands on the nearest pane edge; the placement preview, a dragToPlace release and
-   *  the pointer of a handle / body drag are clamped to the pane (a body drag can still move the
+   *  accepted and lands on the nearest pane edge; the placement preview, a dragToPlace release, a
+   *  brush / highlighter stroke and the pointer of a handle / body drag are clamped to the pane (a body drag can still move the
    *  drawing's other anchors past the edge). Default false (a press outside the pane is ignored). */
   clampToPane?: boolean;
   /** Default true. false = view-only: drawings are painted but take no pointer input (no placement, selection,
@@ -574,8 +574,8 @@ export class DrawingManager {
     const { w, h } = this.paneSize();
     return { x: Math.min(Math.max(p.x, 0), w), y: Math.min(Math.max(p.y, 0), h) };
   }
-  /** The next placement point: on the pane edge when clampToPane and a point is pending (the preview and a
-   *  dragToPlace release land where a press outside the pane would). */
+  /** The next placement point: on the pane edge when clampToPane and a point is pending (the preview, a
+   *  dragToPlace release and a freehand stroke land where a press outside the pane would). */
   private placementPoint(p: Pt): Pt {
     return this.opts.clampToPane && this.spec && this.pending.length ? this.toPane(p) : p;
   }
@@ -1029,7 +1029,7 @@ export class DrawingManager {
   }
 
   /** Brush / highlighter: press, drag (a vertex every FREEHAND_SAMPLE_PX),
-   *  release commits (no magnet). */
+   *  release commits (no magnet). With clampToPane the stroke follows the pane edge while the pointer is outside. */
   private startFreehand(sp0: Pt): void {
     const spec = this.spec!;
     const dp0 = unproject(this.coords, sp0);
@@ -1039,7 +1039,7 @@ export class DrawingManager {
     let last = sp0;
     const move = (ev: PointerEvent) => {
       this.pointerMods(ev);
-      const cur = this.panePoint(ev);
+      const cur = this.placementPoint(this.panePoint(ev));
       this.cursor = cur;
       if (Math.hypot(cur.x - last.x, cur.y - last.y) < FREEHAND_SAMPLE_PX) return;
       const dp = unproject(this.coords, cur);
